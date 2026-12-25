@@ -1639,7 +1639,7 @@ PHASE A1: ADMIN PORTAL — INSPECTION AND ARCHITECTURE ASSESSMENT
                 explicit approval for Phase A2 received
       NOTE (2026-12-25): Owner replied "lanjutkan" = all recommendations D1-D9 accepted; recorded in docs/admin-portal-plan.md Part C.
 
-- [ ] TASK-198: Create isolated development working copy and baseline
+- [x] TASK-198: Create isolated development working copy and baseline
       Phase: A1 — Inspection & Assessment
       Priority: P0
       Dependencies: TASK-197
@@ -1647,29 +1647,32 @@ PHASE A1: ADMIN PORTAL — INSPECTION AND ARCHITECTURE ASSESSMENT
                 with its own .env bound to zocial_test; production tree
                 untouched; existing PHPUnit + Vitest suites and build pass in
                 the clone (baseline numbers recorded)
+      NOTE (2026-12-25): Clone at ~/projects/zocial-dev (feature/admin-portal). Dev .env: DB zocial_test, REDIS_DB=9/CACHE=10 (prod uses 0/1 — isolated), APP_URL 127.0.0.1:8100, ADMIN_DOMAIN=admin.localhost, FORCE_HTTPS off. Baseline: PHPUnit 185 passed (after adding REQUIRE_EMAIL_VERIFICATION=true, the config default the suite assumes; prod .env sets false intentionally), Vitest 27 passed, vite build OK (1.9 s). vendor/node_modules hardlinked from prod tree (read-only usage).
 
 
 ================================================================================
 PHASE A2: ADMIN PORTAL — ADMIN AUTHENTICATION AND OWNER AUTHORIZATION
 ================================================================================
 
-- [ ] TASK-199: Migrations: owner_accounts, admin_audit_logs, admin_settings
+- [x] TASK-199: Migrations: owner_accounts, admin_audit_logs, admin_settings
       Phase: A2 — Admin Auth & Owner Authorization
       Priority: P0
       Dependencies: TASK-198
       Criteria: Additive migrations; owner_accounts has CHECK (id = 1) so a
                 second row is rejected by PostgreSQL (test proves it); down()
                 drops only the new tables
+      NOTE (2026-12-25): Migrations owner_accounts (CHECK id=1 via DB constraint) + admin_audit_logs (append-only, no updated_at) + admin_settings, models OwnerAccount/AdminAuditLog/AdminSetting, config/admin.php, `owner` guard+provider without touching `web`. Suite: 9/9 new tests pass (second row rejected by DB, encrypted 2FA material, single-use recovery codes, guard isolation, settings round-trip, rollback/forward).
 
-- [ ] TASK-200: OwnerAccount model and dedicated `owner` session guard
+- [x] TASK-200: OwnerAccount model and dedicated `owner` session guard
       Phase: A2 — Admin Auth & Owner Authorization
       Priority: P0
       Dependencies: TASK-199
       Criteria: config/auth.php gains guard + provider without changing the
                 `web` guard; secrets hidden/encrypted casts;
                 Auth::guard('owner') resolves the owner only
+      NOTE (2026-12-25): OwnerAccount model + dedicated `owner` session guard + config/admin.php defaults (domain, timeouts, poll, online timeout, ads/moderation). Verified in TASK-199 tests.
 
-- [ ] TASK-201: Host boundary: routes/admin.php on the admin domain + EnforceHostBoundary
+- [x] TASK-201: Host boundary: routes/admin.php on the admin domain + EnforceHostBoundary
       Phase: A2 — Admin Auth & Owner Authorization
       Priority: P0
       Dependencies: TASK-200
@@ -1679,8 +1682,9 @@ PHASE A2: ADMIN PORTAL — ADMIN AUTHENTICATION AND OWNER AUTHORIZATION
                 404 elsewhere; separate session cookie zocial_owner_session
                 (host-only, Secure, HttpOnly, SameSite=Strict); tests cover
                 both directions
+      NOTE (2026-12-25): routes/admin.php (domain admin.localhost/admin.zocial.live, admin. name prefix, guest:owner/auth:owner groups) + EnforceHostBoundary (prepended to web AND api so guest auth redirects cannot leak past it — fixed when /feed returned 302 instead of 404) + ConfigureOwnerSession (zocial_owner_session cookie, SameSite=Strict on admin host only). 8 tests: 404 on wrong host both directions, social session cannot reach owner routes, guest -> admin.login redirect, dedicated Strict cookie vs untouched zocial-session cookie.
 
-- [ ] TASK-202: Owner provisioning and recovery artisan commands
+- [x] TASK-202: Owner provisioning and recovery artisan commands
       Phase: A2 — Admin Auth & Owner Authorization
       Priority: P0
       Dependencies: TASK-200
@@ -1688,16 +1692,18 @@ PHASE A2: ADMIN PORTAL — ADMIN AUTHENTICATION AND OWNER AUTHORIZATION
                 when a row exists), zocial:owner:reset-password,
                 zocial:owner:reset-2fa; no credential in source/.env/JS;
                 commands tested
+      NOTE (2026-12-25): zocial:owner:provision (id=1 insert, 12+ char NIST-style policy w/ blocked words, refuses if exists, audits owner.provisioned) + zocial:owner:reset-password + zocial:owner:reset-2fa (interactive confirm, --force). Tests: 7/7 pass incl. refusal, weak passwords, 2FA revocation with retention on abort.
 
-- [ ] TASK-203: Admin login and logout
+- [x] TASK-203: Admin login and logout
       Phase: A2 — Admin Auth & Owner Authorization
       Priority: P0
       Dependencies: TASK-201, TASK-202
       Criteria: Password login with throttle 5/min + lockout, generic errors,
                 session regeneration, logout invalidates session and token;
                 6th attempt returns 429 in test and live probe
+      NOTE (2026-12-25): OwnerSessionController: login (throttle:admin-login 5/min per email+IP + per-IP, 10-fail/15min per-account lock checked BEFORE attempt, generic error, regenerate, last_login_at/ip), logout (invalidate+regenerate, audited), AuditLogger (append-only rows for login/failed/locked/logout/provisioned). Blade login+dashboard stubs (replaced by Inertia console in TASK-207). 10/10 tests pass; full suite 217/217.
 
-- [ ] TASK-204: TOTP two-factor authentication with recovery codes
+- [x] TASK-204: TOTP two-factor authentication with recovery codes
       Phase: A2 — Admin Auth & Owner Authorization
       Priority: P0
       Dependencies: TASK-203
@@ -1705,6 +1711,7 @@ PHASE A2: ADMIN PORTAL — ADMIN AUTHENTICATION AND OWNER AUTHORIZATION
                 enrollment on first login, QR + manual key, challenge step, 8
                 single-use recovery codes, secret stored encrypted; tests for
                 valid/invalid/replayed codes
+      NOTE (2026-12-25): TOTP via pragmarx/google2fa v8 + bacon/bacon-qr-code v3 (QR as SVG data URI). OwnerAccount casts encrypt secret + recovery codes at rest; recovery codes stored bcrypt-hashed, single-use via OwnerAccount::useRecoveryCode. TwoFactorService (secret gen, otpauth URI, ±1 window verify, 8 recovery codes, no-ambiguous alphabet). OwnerSessionController no longer logs in before 2FA: session carries only owner_2fa_pending_id, then forced challenge (confirmed) or enrollment (unconfirmed; provision now generates a secret so every new owner must enroll, output once on the console). TwoFactorController: challenge/enroll + recovery-codes display-once, regenerate (requires fresh TOTP), 5-fail/10min lockout checked BEFORE verification, audit owner.login{method} / 2fa_enrolled / 2fa_recovery_codes_regenerated / login.locked. ProvisionOwnerCommand generates encrypted secret + prints secret/otpauth URI once, --without-2fa escape hatch. 8 new tests (OwnerTwoFactorTest) all pass; full suite 225/225. Login tests use --without-2fa; OwnerFoundationTest fixture updated to hashed codes.
 
 - [ ] TASK-205: EnsureOwner middleware stack and Gate
       Phase: A2 — Admin Auth & Owner Authorization
