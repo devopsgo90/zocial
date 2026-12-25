@@ -370,7 +370,14 @@ class ModerationService
             default => null,
         };
 
-        return $model === null ? null : $model::find($id);
+        // CRITICAL: queue/CLI contexts have no authenticated author, and the
+        // published-content global scope hides EXACTLY the pending rows this
+        // job must resolve — a bare find() returned null and the media job
+        // silently no-oped (observed live in production). Bypass the scope
+        // explicitly, same as the admin read paths.
+        return $model === null
+            ? null
+            : $model::withoutGlobalScope($model::GLOBAL_SCOPE)->find($id);
     }
 
     private function hasMedia(Post|Comment $item): bool

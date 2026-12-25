@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Admin;
 
+use App\Jobs\ModerateContent;
 use App\Models\AdminSetting;
 use App\Models\Comment;
 use App\Models\ContentModeration;
@@ -18,6 +19,7 @@ use App\Services\ModerationService;
 use App\Services\PostService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -145,6 +147,44 @@ class ModerationA4Test extends TestCase
 
         $this->actingAs($me)->get('/media/'.$path)->assertOk();
         $this->actingAs($outsider)->get('/media/'.$path)->assertNotFound();
+    }
+
+    /**
+     * Regression for the live production bug (2026-12-25): the queue worker
+     * has NO authenticated user, so the published-content global scope made
+     * ModerationService::find() return null for a PENDING item and the
+     * ModerateContent job silently no-oped — media stayed pending forever.
+     * The sync-queue tests missed it because the job ran inside the logged-in
+     * request. This test runs the job exactly as a worker would.
+     */
+    public function test_moderate_content_job_decides_pending_media_without_auth(): void
+    {
+        Storage::fake('media');
+        Queue::fake();
+
+        $me = User::factory()->create(['email_verified_at' => now()]);
+        $this->actingAs($me)->post('/posts', [
+            'content' => 'worker context photo',
+            'visibility' => 'public',
+            'photos' => [UploadedFile::fake()->image('p.jpg', 400, 300)],
+        ])->assertRedirect();
+
+        Queue::assertPushed(ModerateContent::class);
+
+        // Become the worker: no session, no authenticated identity.
+        Auth::guard('web')->logout();
+        $this->assertNull(auth('web')->user());
+
+        $post = $this->postFor('worker context photo');
+        $this->assertSame('pending', $post->moderation_status);
+
+        (new ModerateContent('post', $post->id))->handle(app(ModerationService::class));
+
+        $this->assertSame(
+            'flagged',
+            $post->fresh()->moderation_status,
+            'the job must resolve pending media even when no user is authenticated',
+        );
     }
 
     public function test_flagged_comment_is_hidden_until_the_owner_approves_it_and_then_counts(): void
