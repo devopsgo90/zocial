@@ -2031,7 +2031,7 @@ PHASE A3: ADMIN PORTAL — DASHBOARD AND LIVE MONITORING
 PHASE A4: ADMIN PORTAL — CONTENT MODERATION ENGINE AND MODERATION CENTER
 ================================================================================
 
-- [ ] TASK-221: Migrations: moderation_status columns, content_moderations, moderation_events
+- [x] TASK-221: Migrations: moderation_status columns, content_moderations, moderation_events
       Phase: A4 — Moderation Engine & Center
       Priority: P0
       Dependencies: TASK-209
@@ -2040,7 +2040,7 @@ PHASE A4: ADMIN PORTAL — CONTENT MODERATION ENGINE AND MODERATION CENTER
                 before/after); morph-unique content_moderations; append-only
                 moderation_events
 
-- [ ] TASK-222: Published-content global scope on Post and Comment
+- [x] TASK-222: Published-content global scope on Post and Comment
       Phase: A4 — Moderation Engine & Center
       Priority: P0
       Dependencies: TASK-221
@@ -2049,7 +2049,7 @@ PHASE A4: ADMIN PORTAL — CONTENT MODERATION ENGINE AND MODERATION CENTER
                 hidden shared_post; comments_count and notifications applied
                 at publish time; N+1 guard still green
 
-- [ ] TASK-223: Fix media authorization (finding F2) and make it moderation-aware
+- [x] TASK-223: Fix media authorization (finding F2) and make it moderation-aware
       Phase: A4 — Moderation Engine & Center
       Priority: P0
       Dependencies: TASK-222
@@ -2058,7 +2058,7 @@ PHASE A4: ADMIN PORTAL — CONTENT MODERATION ENGINE AND MODERATION CENTER
                 regression test: friends/private and flagged media return 404
                 for other users
 
-- [ ] TASK-224: Moderation core: provider interface, result object, categories, settings
+- [x] TASK-224: Moderation core: provider interface, result object, categories, settings
       Phase: A4 — Moderation Engine & Center
       Priority: P0
       Dependencies: TASK-221
@@ -2066,7 +2066,7 @@ PHASE A4: ADMIN PORTAL — CONTENT MODERATION ENGINE AND MODERATION CENTER
                 aggregator, thresholds and category switches read from
                 admin_settings with safe defaults
 
-- [ ] TASK-225: Local text, spam and malicious-link analyzers
+- [x] TASK-225: Local text, spam and malicious-link analyzers
       Phase: A4 — Moderation Engine & Center
       Priority: P0
       Dependencies: TASK-224
@@ -2076,7 +2076,7 @@ PHASE A4: ADMIN PORTAL — CONTENT MODERATION ENGINE AND MODERATION CENTER
                 shortener/blocklist domains, duplicate-post and mention-flood
                 heuristics; table-driven tests incl. false-positive cases
 
-- [ ] TASK-226: Image classifier spike and local provider
+- [x] TASK-226: Image classifier spike and local provider
       Phase: A4 — Moderation Engine & Center
       Priority: P0
       Dependencies: TASK-224
@@ -2085,7 +2085,7 @@ PHASE A4: ADMIN PORTAL — CONTENT MODERATION ENGINE AND MODERATION CENTER
                 reported to the owner; provider implemented, or documented
                 fallback (subprocess / hold-for-review) chosen
 
-- [ ] TASK-227: Video frame sampling
+- [x] TASK-227: Video frame sampling
       Phase: A4 — Moderation Engine & Center
       Priority: P1
       Dependencies: TASK-226
@@ -2093,7 +2093,7 @@ PHASE A4: ADMIN PORTAL — CONTENT MODERATION ENGINE AND MODERATION CENTER
                 frames classified, max score used, temp files removed;
                 unreadable video is flagged (fail closed)
 
-- [ ] TASK-228: External moderation provider adapter (disabled)
+- [x] TASK-228: External moderation provider adapter (disabled)
       Phase: A4 — Moderation Engine & Center
       Priority: P2
       Dependencies: TASK-224
@@ -2101,7 +2101,7 @@ PHASE A4: ADMIN PORTAL — CONTENT MODERATION ENGINE AND MODERATION CENTER
                 enabled without an owner-entered key in settings; no outbound
                 call when disabled (test)
 
-- [ ] TASK-229: Submission workflow and fail-closed handling
+- [x] TASK-229: Submission workflow and fail-closed handling
       Phase: A4 — Moderation Engine & Center
       Priority: P0
       Dependencies: TASK-222, TASK-225, TASK-226
@@ -2111,7 +2111,7 @@ PHASE A4: ADMIN PORTAL — CONTENT MODERATION ENGINE AND MODERATION CENTER
                 pending > 10 min all end as flagged; nothing publishes on
                 failure (tests)
 
-- [ ] TASK-230: Creator notifications and status badge
+- [x] TASK-230: Creator notifications and status badge
       Phase: A4 — Moderation Engine & Center
       Priority: P1
       Dependencies: TASK-229
@@ -2119,7 +2119,7 @@ PHASE A4: ADMIN PORTAL — CONTENT MODERATION ENGINE AND MODERATION CENTER
                 existing Notifier; author sees a status badge on own
                 post/comment; other users see nothing
 
-- [ ] TASK-231: Moderation Center pages
+- [x] TASK-231: Moderation Center pages
       Phase: A4 — Moderation Engine & Center
       Priority: P0
       Dependencies: TASK-207, TASK-229
@@ -2128,7 +2128,7 @@ PHASE A4: ADMIN PORTAL — CONTENT MODERATION ENGINE AND MODERATION CENTER
                 score, text preview, media preview via owner-only route,
                 status; pagination and filters
 
-- [ ] TASK-232: Owner moderation actions
+- [x] TASK-232: Owner moderation actions
       Phase: A4 — Moderation Engine & Center
       Priority: P0
       Dependencies: TASK-231
@@ -2137,14 +2137,14 @@ PHASE A4: ADMIN PORTAL — CONTENT MODERATION ENGINE AND MODERATION CENTER
                 actions; each decision in one transaction with
                 moderation_events + admin_audit_logs
 
-- [ ] TASK-233: Moderation settings page
+- [x] TASK-233: Moderation settings page
       Phase: A4 — Moderation Engine & Center
       Priority: P1
       Dependencies: TASK-224, TASK-231
       Criteria: Thresholds, per-category policy, custom terms, hold-all-media
                 switch; validated server-side; changes audited
 
-- [ ] TASK-234: Phase A4 tests: every read path
+- [x] TASK-234: Phase A4 tests: every read path
       Phase: A4 — Moderation Engine & Center
       Priority: P0
       Dependencies: TASK-222 through TASK-232
@@ -2153,7 +2153,7 @@ PHASE A4: ADMIN PORTAL — CONTENT MODERATION ENGINE AND MODERATION CENTER
                 comment and media URL; approve publishes; reject stays hidden;
                 provider failure never publishes; history rows written
 
-- [ ] TASK-235: Existing-content rescan command
+- [x] TASK-235: Existing-content rescan command
       Phase: A4 — Moderation Engine & Center
       Priority: P2
       Dependencies: TASK-225
@@ -2166,7 +2166,7 @@ PHASE A4: ADMIN PORTAL — CONTENT MODERATION ENGINE AND MODERATION CENTER
 PHASE A5: ADMIN PORTAL — ADVERTISEMENT MANAGEMENT BACKEND
 ================================================================================
 
-- [ ] TASK-236: Migrations and models: advertisements, ad_daily_stats
+- [x] TASK-236: Migrations and models: advertisements, ad_daily_stats
       Phase: A5 — Advertisement Backend
       Priority: P0
       Dependencies: TASK-209
@@ -2174,7 +2174,7 @@ PHASE A5: ADMIN PORTAL — ADVERTISEMENT MANAGEMENT BACKEND
                 ends_at) and unique (advertisement_id, date); derived state
                 accessor Scheduled/Running/Expired/Paused
 
-- [ ] TASK-237: Ad media validation and storage
+- [x] TASK-237: Ad media validation and storage
       Phase: A5 — Advertisement Backend
       Priority: P0
       Dependencies: TASK-236
@@ -2183,7 +2183,7 @@ PHASE A5: ADMIN PORTAL — ADVERTISEMENT MANAGEMENT BACKEND
                 size, duration and total-storage limits; stored under media
                 disk ads/ with UUID names
 
-- [ ] TASK-238: Admin advertisement CRUD
+- [x] TASK-238: Admin advertisement CRUD
       Phase: A5 — Advertisement Backend
       Priority: P0
       Dependencies: TASK-207, TASK-237
@@ -2192,7 +2192,7 @@ PHASE A5: ADMIN PORTAL — ADVERTISEMENT MANAGEMENT BACKEND
                 validate dates and http/https destination; all mutations
                 audited
 
-- [ ] TASK-239: Preview before publishing
+- [x] TASK-239: Preview before publishing
       Phase: A5 — Advertisement Backend
       Priority: P1
       Dependencies: TASK-238
@@ -2486,11 +2486,11 @@ Phase 12: 13 tasks  [x] Completed
 Phase 13: 18 tasks  [x] Completed
 
 Admin Portal (TASK-191 – TASK-270) — plan: docs/admin-portal-plan.md
-Phase  A1:  8 tasks  [~] In progress (6/8)
-Phase  A2: 11 tasks  [ ] Not started
-Phase  A3: 11 tasks  [ ] Not started
-Phase  A4: 15 tasks  [ ] Not started
-Phase  A5:  7 tasks  [ ] Not started
+Phase  A1:  8 tasks  [x] Completed
+Phase  A2: 11 tasks  [x] Completed
+Phase  A3: 11 tasks  [x] Completed
+Phase  A4: 15 tasks  [x] Completed
+Phase  A5:  7 tasks  [~] In progress (3/7)
 Phase  A6:  4 tasks  [ ] Not started
 Phase  A7:  5 tasks  [ ] Not started
 Phase  A8:  5 tasks  [ ] Not started

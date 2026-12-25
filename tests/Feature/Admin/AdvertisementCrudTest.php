@@ -296,4 +296,27 @@ class AdvertisementCrudTest extends TestCase
         $this->actingAs($user)->get('http://'.config('admin.domain')."/ads/{$ad->id}/media")
             ->assertRedirect('http://'.config('admin.domain').'/login');
     }
+
+    public function test_inactive_and_scheduled_ad_media_is_previewable_by_owner_only(): void
+    {
+        Storage::fake('media');
+        $this->provisionAndLoginOwner();
+
+        // TASK-239: state must never gate the owner's own preview.
+        $paused = $this->createAdViaHttp(['title' => 'Paused creative', 'is_active' => '0']);
+        $this->assertFalse($paused->fresh()->is_active);
+        $this->admin('GET', "/ads/{$paused->id}/media")->assertOk();
+
+        $scheduled = $this->createAdViaHttp([
+            'title' => 'Future creative',
+            'starts_at' => now()->addWeek()->format('Y-m-d\TH:i'),
+            'ends_at' => now()->addWeeks(2)->format('Y-m-d\TH:i'),
+        ]);
+        $this->admin('GET', "/ads/{$scheduled->id}/media")->assertOk();
+
+        // A different authenticated principal is still not the owner.
+        $user = \App\Models\User::factory()->create();
+        $this->actingAs($user)->get('http://'.config('admin.domain')."/ads/{$paused->id}/media")
+            ->assertRedirect('http://'.config('admin.domain').'/login');
+    }
 }

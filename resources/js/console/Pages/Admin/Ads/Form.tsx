@@ -1,7 +1,8 @@
 import { useForm } from '@inertiajs/react';
-import { FormEvent } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import Card from '@/Components/UI/Card';
 import AdminLayout from '../Layout/AdminLayout';
+import AdPreview from './AdPreview';
 
 export type AdValues = {
     id: number;
@@ -46,6 +47,29 @@ export default function AdForm({ ad, mode }: Props) {
         is_active: ad ? (ad.is_active ? '1' : '0') : '1',
         media: null as File | null,
     });
+
+    // TASK-239: live preview. A freshly picked file is framed through a
+    // temporary object URL; saved media streams via the owner-only media route.
+    const [fileUrl, setFileUrl] = useState<string | null>(null);
+    useEffect(() => {
+        if (!form.data.media) {
+            setFileUrl(null);
+
+            return;
+        }
+
+        const url = URL.createObjectURL(form.data.media);
+        setFileUrl(url);
+
+        return () => URL.revokeObjectURL(url);
+    }, [form.data.media]);
+
+    const previewSrc = fileUrl ?? ad?.media_url ?? null;
+    const previewIsVideo = form.data.media
+        ? form.data.media.type.startsWith('video/')
+        : ad?.mime_type
+            ? ad.mime_type.startsWith('video/')
+            : form.data.format === 'video';
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -183,18 +207,14 @@ export default function AdForm({ ad, mode }: Props) {
                                 className="w-full text-sm text-ink-soft"
                             />
                             {form.errors.media && <p className="mt-1 text-xs text-red-600">{form.errors.media}</p>}
-
-                            {ad?.media_url && (
-                                <div className="mt-3">
-                                    <p className="mb-1 text-xs text-ink-soft">Current media:</p>
-                                    {ad.mime_type?.startsWith('video/') ? (
-                                        <video src={ad.media_url} controls className="max-w-xs rounded-card border border-line" />
-                                    ) : (
-                                        <img src={ad.media_url} alt={ad.title} className="max-w-xs rounded-card border border-line" />
-                                    )}
-                                </div>
-                            )}
                         </div>
+
+                        <AdPreview
+                            format={previewIsVideo ? 'video' : 'banner'}
+                            placement={form.data.placement}
+                            src={previewSrc}
+                            title={form.data.title}
+                        />
 
                         <div className="flex items-center gap-3">
                             <button
