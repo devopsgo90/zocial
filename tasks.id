@@ -1713,7 +1713,7 @@ PHASE A2: ADMIN PORTAL — ADMIN AUTHENTICATION AND OWNER AUTHORIZATION
                 valid/invalid/replayed codes
       NOTE (2026-12-25): TOTP via pragmarx/google2fa v8 + bacon/bacon-qr-code v3 (QR as SVG data URI). OwnerAccount casts encrypt secret + recovery codes at rest; recovery codes stored bcrypt-hashed, single-use via OwnerAccount::useRecoveryCode. TwoFactorService (secret gen, otpauth URI, ±1 window verify, 8 recovery codes, no-ambiguous alphabet). OwnerSessionController no longer logs in before 2FA: session carries only owner_2fa_pending_id, then forced challenge (confirmed) or enrollment (unconfirmed; provision now generates a secret so every new owner must enroll, output once on the console). TwoFactorController: challenge/enroll + recovery-codes display-once, regenerate (requires fresh TOTP), 5-fail/10min lockout checked BEFORE verification, audit owner.login{method} / 2fa_enrolled / 2fa_recovery_codes_regenerated / login.locked. ProvisionOwnerCommand generates encrypted secret + prints secret/otpauth URI once, --without-2fa escape hatch. 8 new tests (OwnerTwoFactorTest) all pass; full suite 225/225. Login tests use --without-2fa; OwnerFoundationTest fixture updated to hashed codes.
 
-- [ ] TASK-205: EnsureOwner middleware stack and Gate
+- [x] TASK-205: EnsureOwner middleware stack and Gate
       Phase: A2 — Admin Auth & Owner Authorization
       Priority: P0
       Dependencies: TASK-203, TASK-204
@@ -1721,6 +1721,31 @@ PHASE A2: ADMIN PORTAL — ADMIN AUTHENTICATION AND OWNER AUTHORIZATION
                 confirmed, idle 30 min + absolute 12 h timeout; a test
                 iterates the route table and fails if any admin.* route lacks
                 the stack
+      NOTE (2026-12-25): EnsureOwner (app/Http/Middleware) fail-closed
+                sessionValid(): idle 30 min / absolute 12 h / 2FA flag required
+                when a secret exists; violation = destroy session + redirect to
+                admin.login with credentials error. Markers
+                owner_login_at/owner_last_activity/owner_2fa_verified_at set on
+                both login paths (OwnerSessionController::store,
+                TwoFactorController::completeLogin). EnsureOwnerIpAllowlist
+                (ADM-12) on the whole admin host incl. pre-auth pages (loopback
+                allowed). Gates owner.access/owner.2fa.manage in
+                AppServiceProvider share sessionValid(); closures take no params
+                because Gate prepends the authenticated user as first arg.
+                /ping moved behind auth:owner+EnsureOwner (was unauthenticated).
+                Session markers accept ISO-8601 strings as well as
+                DateTimeInterface because the app uses json session serialization
+                (config/session.php 'serialization' => 'json') which stringifies
+                Carbon — previously every marker read back as string and the
+                strict instanceof check fail-closed logged everyone out.
+                Tests: OwnerAuthorizationTest (9: route-table stack iteration,
+                idle/absolute expiry via time travel, idle refresh proof, gate
+                matrix incl. ISO-string + unparseable markers + social user,
+                allowlist gating whole host) + AdminHostBoundaryTest updated to
+                provision --without-2fa and login before ping/cookie assertions.
+                Full suite 232/232 (1789 assertions). Dev commit 3654016 on
+                feature/admin-portal, pushed; production code untouched
+                (deploy phase A9).
 
 - [ ] TASK-206: AuditLogger service; authentication events logged
       Phase: A2 — Admin Auth & Owner Authorization
