@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Models\OwnerAccount;
 use App\Services\AuditLogger;
+use App\Services\TwoFactorService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -26,7 +27,8 @@ class ProvisionOwnerCommand extends Command
     protected $signature = 'zocial:owner:provision
                             {--email= : Owner email (prompted when omitted)}
                             {--name= : Owner display name (prompted when omitted)}
-                            {--password= : Initial password (prompted, hidden, when omitted)}';
+                            {--password= : Initial password (prompted, hidden, when omitted)}
+                            {--without-2fa : Do not generate a TOTP secret (owner stays 2FA-less)}';
 
     protected $description = 'Provision the single Zocial owner account (refuses if one exists)';
 
@@ -80,9 +82,23 @@ class ProvisionOwnerCommand extends Command
 
         AuditLogger::record('owner.provisioned', OwnerAccount::owner(), 'owner', 1, ['email' => mb_strtolower($email)]);
 
-        $this->components->info('Owner account provisioned: '.$email);
-        $this->line('Next: log in to https://admin.zocial.live and enroll TOTP 2FA (recovery codes are shown at enrollment).');
-        $this->line('No 2FA secret exists yet — this is expected for a fresh provisioning.');
+        if ($this->option('without-2fa')) {
+            $this->line('No 2FA secret generated (--without-2fa). The owner can enroll later from the console.');
+
+            return self::SUCCESS;
+        }
+
+        // Generate the TOTP secret now and leave it unconfirmed, so the very
+        // first sign-in forces enrollment (secret + recovery codes are shown
+        // once; the secret is encrypted at rest via the model cast).
+        $service = app(TwoFactorService::class);
+        $owner = OwnerAccount::owner();
+        $owner->forceFill(['two_factor_secret' => $service->generateSecret()])->save();
+
+        $this->components->info('Owner account provisioned: '.$email.' (TOTP secret generated, enrollment required on first sign-in).');
+        $this->line('Secret (store in your password manager): '.$owner->two_factor_secret);
+        $this->line('otpauth URI: '.$service->otpauthUri($owner, $owner->two_factor_secret));
+        $this->line('The enrollment page will also show a QR code. Recovery codes are shown there once.');
 
         return self::SUCCESS;
     }

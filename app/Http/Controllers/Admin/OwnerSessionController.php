@@ -3,17 +3,22 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\OwnerAccount;
 use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 /**
- * ADM-04/ADM-07/ADM-11: owner login, TOTP staging (real challenge lands in
- * TASK-204), and logout. Fail-closed: on any exception the owner stays
- * unauthenticated and the attempt is audited.
+ * ADM-04/ADM-07/ADM-11: owner login with mandatory TOTP/recovery verification
+ * (the challenge/enroll step lives in TwoFactorController), and logout.
+ *
+ * The owner is NOT authenticated until the second factor is verified: during
+ * that step the session carries only a pending owner id, so a stolen password
+ * is still not enough to reach any admin route.
  */
 class OwnerSessionController extends Controller
 {
@@ -31,11 +36,11 @@ class OwnerSessionController extends Controller
             'password' => ['required', 'string'],
         ]);
 
-        $guard = Auth::guard('owner');
+        $email = mb_strtolower($credentials['email']);
+        $lockKey = 'owner-password:'.$email;
 
         // Per-account password lock (10 failures / 15 min), checked BEFORE
         // attempting so a correct password cannot slip through while locked.
-        $lockKey = 'owner-password:'.mb_strtolower($credentials['email']);
         if (RateLimiter::tooManyAttempts($lockKey, 10)) {
             AuditLogger::record('owner.login.locked', null, 'owner', null, ['retry_after_seconds' => RateLimiter::availableIn($lockKey)]);
 
@@ -43,11 +48,12 @@ class OwnerSessionController extends Controller
                 ->withErrors(['credentials' => 'Too many failed attempts. Try again later.']);
         }
 
+        $owner = OwnerAccount::query()->where('email', $email)->first();
+
+        $verified = false;
+
         try {
-            $authenticated = $guard->attempt([
-                'email' => mb_strtolower($credentials['email']),
-                'password' => $credentials['password'],
-            ], false);
+            $verified = $owner !== null && Hash::check($credentials['password'], $owner->password);
         } catch (\Throwable $e) {
             report($e);
             AuditLogger::record('owner.login.failed', null, 'owner', null, ['reason' => 'exception']);
@@ -56,17 +62,29 @@ class OwnerSessionController extends Controller
                 ->withErrors(['credentials' => 'These credentials do not match our records.']);
         }
 
-        if (! $authenticated) {
+        if (! $verified) {
             RateLimiter::hit($lockKey, 900);
-            AuditLogger::record('owner.login.failed', null, 'owner', null, ['email' => $credentials['email']]);
+            AuditLogger::record('owner.login.failed', null, 'owner', null, ['email' => $email]);
 
             return back()->withInput(['email' => $credentials['email']])
                 ->withErrors(['credentials' => 'These credentials do not match our records.']);
         }
 
-        RateLimiter::clear('owner-password:'.mb_strtolower($credentials['email']));
+        RateLimiter::clear($lockKey);
 
-        $owner = $guard->user();
+        if ($owner->two_factor_secret !== null) {
+            // Password verified; second factor still pending. Stay unauthenticated.
+            $request->session()->regenerate();
+            $request->session()->put('owner_2fa_pending_id', $owner->id);
+
+            AuditLogger::record('owner.password_verified_pending_2fa', $owner, 'owner', null, [
+                'next' => $owner->two_factor_confirmed_at ? 'challenge' : 'enroll',
+            ]);
+
+            return redirect()->route($owner->two_factor_confirmed_at ? 'admin.2fa.challenge' : 'admin.2fa.enroll');
+        }
+
+        Auth::guard('owner')->login($owner, false);
         $request->session()->regenerate();
 
         $owner->forceFill([
@@ -74,17 +92,9 @@ class OwnerSessionController extends Controller
             'last_login_ip' => $request->ip(),
         ])->save();
 
-        AuditLogger::record('owner.login', $owner);
+        AuditLogger::record('owner.login', $owner, 'owner', null, ['method' => 'password']);
 
-        if (! $owner->hasTwoFactor()) {
-            // TASK-204: forced enrollment page. Until then, log in fully —
-            // the EnsureTwoFactor middleware (TASK-205) will gate routes once
-            // a secret exists, and provisioning is a one-time shell action.
-            return redirect()->intended('/dashboard');
-        }
-
-        // TASK-204: TOTP/recovery challenge.
-        return redirect()->route('admin.2fa.challenge');
+        return redirect()->intended('/dashboard');
     }
 
     public function destroy(Request $request): RedirectResponse

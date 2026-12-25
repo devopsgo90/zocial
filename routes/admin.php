@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Admin\OwnerSessionController;
+use App\Http\Controllers\Admin\TwoFactorController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -26,8 +27,11 @@ Route::middleware('guest:owner')->group(function (): void {
         ->middleware('throttle:admin-login')
         ->name('login.attempt');
 
-    // TASK-204: TOTP/recovery challenge.
-    Route::get('/2fa/challenge', fn () => response('owner-2fa-challenge-stub', 501))->name('2fa.challenge');
+    // TASK-204: TOTP enrollment (pending owner id) and login challenge.
+    Route::get('/2fa/challenge', [TwoFactorController::class, 'showChallenge'])->name('2fa.challenge');
+    Route::post('/2fa/challenge', [TwoFactorController::class, 'verifyChallenge'])->name('2fa.challenge.store');
+    Route::get('/2fa/enroll', [TwoFactorController::class, 'showEnrollment'])->name('2fa.enroll');
+    Route::post('/2fa/enroll', [TwoFactorController::class, 'storeEnrollment'])->name('2fa.enroll.store');
 });
 
 Route::middleware('auth:owner')->group(function (): void {
@@ -35,8 +39,11 @@ Route::middleware('auth:owner')->group(function (): void {
 
     Route::get('/dashboard', fn () => view('admin.dashboard'))->name('dashboard');
 
-    // TASK-204: forced TOTP enrollment.
-    Route::get('/2fa/enroll', fn () => response('owner-2fa-enroll-stub', 501))->name('2fa.enroll');
+    // TASK-204: recovery codes — display once (fresh session flag), dismiss,
+    // and regenerate (re-entering a current TOTP code is required).
+    Route::get('/2fa/recovery-codes', [TwoFactorController::class, 'showRecoveryCodes'])->name('2fa.recovery-codes');
+    Route::post('/2fa/recovery-codes/dismiss', [TwoFactorController::class, 'dismissRecoveryCodes'])->name('2fa.recovery-codes.dismiss');
+    Route::post('/2fa/recovery-codes/regenerate', [TwoFactorController::class, 'regenerateRecoveryCodes'])->name('2fa.recovery-codes.regenerate');
 
     Route::get('/__me', fn (Request $request) => [
         'id' => $request->user()?->getAuthIdentifier(),

@@ -87,11 +87,15 @@ class OwnerFoundationTest extends TestCase
     public function test_recovery_codes_are_single_use(): void
     {
         $owner = $this->makeOwner();
-        $owner->two_factor_recovery_codes = ['AAA', 'BBB'];
+        // Recovery codes are stored bcrypt-hashed (TASK-204 format).
+        $owner->two_factor_recovery_codes = app(\App\Services\TwoFactorService::class)
+            ->hashRecoveryCodes(['AAA', 'BBB']);
         $owner->save();
 
         $this->assertTrue($owner->useRecoveryCode('AAA'));
-        $this->assertTrue($owner->fresh()->two_factor_recovery_codes === ['BBB']);
+        $remaining = $owner->fresh()->two_factor_recovery_codes;
+        $this->assertCount(1, $remaining);
+        $this->assertTrue(Hash::check('BBB', $remaining[0]));
         $this->assertFalse($owner->fresh()->useRecoveryCode('AAA'));
     }
 

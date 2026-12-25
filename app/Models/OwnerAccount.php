@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
+use Illuminate\Support\Facades\Hash;
 
 /**
  * The single Zocial owner credential (ADM-01/ADM-03).
@@ -71,23 +72,23 @@ class OwnerAccount extends Authenticatable
     }
 
     /**
-     * Consume a recovery code (single-use). Returns true when the given
-     * code matched and was removed.
+     * Consume a recovery code (single-use, bcrypt-hashed at rest).
+     * Returns true when the given code matched and was removed.
      */
     public function useRecoveryCode(string $code): bool
     {
         $codes = collect($this->two_factor_recovery_codes ?? []);
 
-        $index = $codes->search(fn (string $stored) => hash_equals((string) $stored, $code));
+        foreach ($codes as $index => $stored) {
+            if (Hash::check($code, (string) $stored)) {
+                $codes->forget($index);
+                $this->two_factor_recovery_codes = $codes->values()->all();
+                $this->save();
 
-        if ($index === false) {
-            return false;
+                return true;
+            }
         }
 
-        $codes->forget($index);
-        $this->two_factor_recovery_codes = $codes->values()->all();
-        $this->save();
-
-        return true;
+        return false;
     }
 }

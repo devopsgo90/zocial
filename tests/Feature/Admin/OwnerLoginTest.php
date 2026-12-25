@@ -4,7 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Models\OwnerAccount;
 use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
@@ -35,6 +35,9 @@ class OwnerLoginTest extends TestCase
             '--email' => self::EMAIL,
             '--name' => 'Portal Owner',
             '--password' => self::PASSWORD,
+            // login/logout throttle tests exercise the password-only path;
+            // 2FA flows are covered by OwnerTwoFactorTest.
+            '--without-2fa' => true,
         ])->assertExitCode(0);
     }
 
@@ -119,7 +122,7 @@ class OwnerLoginTest extends TestCase
 
         $this->assertSame(config('admin.domain'), $route->getDomain());
         $this->assertContains(
-            \Illuminate\Foundation\Http\Middleware\PreventRequestForgery::class,
+            PreventRequestForgery::class,
             app('router')->getMiddlewareGroups()['web']
         );
     }

@@ -4,6 +4,7 @@ namespace Tests\Feature\Admin;
 
 use App\Models\OwnerAccount;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -31,8 +32,13 @@ class ProvisionOwnerTest extends TestCase
         $this->assertSame(1, $owner->id);
         $this->assertSame(self::EMAIL, $owner->email);
         $this->assertFalse($owner->hasTwoFactor());
+        $this->assertNotNull($owner->two_factor_secret); // generated, unconfirmed -> enrollment forced on first login
         $this->assertNotSame(self::PASSWORD, $owner->password);
         $this->assertTrue(password_verify(self::PASSWORD, $owner->password));
+
+        // 2FA secret must be encrypted at rest (model cast), not plaintext.
+        $raw = DB::table('owner_accounts')->value('two_factor_secret');
+        $this->assertNotSame($owner->two_factor_secret, $raw);
         $this->assertDatabaseHas('admin_audit_logs', [
             'action' => 'owner.provisioned',
             'owner_id' => 1,
