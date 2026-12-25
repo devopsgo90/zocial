@@ -33,7 +33,8 @@ const NAV_ITEMS: NavItem[] = [
     { label: 'Advertisements', icon: Megaphone, soon: true },
     { label: 'Users', icon: Users, soon: true },
     { label: 'Analytics', icon: BarChart3, soon: true },
-    { label: 'Settings', icon: Settings, soon: true },
+    // TASK-208: password change lives here (live route with reauth support).
+    { label: 'Settings', href: '/settings/password', icon: Settings },
 ];
 
 type PageProps = SharedProps & {
@@ -44,7 +45,7 @@ type PageProps = SharedProps & {
 };
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-    const { auth, url, csrfToken, title } = usePage<PageProps>().props;
+    const { auth, url, csrfToken, title, flash } = usePage<PageProps>().props;
     const [sidebarOpen, setSidebarOpen] = useState(false);
 
     // Close the mobile drawer on every navigation.
@@ -142,7 +143,25 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 </form>
             </header>
 
-            <main className="px-4 py-6 sm:px-6 md:pl-64">{children}</main>
+            <main className="px-4 py-6 sm:px-6 md:pl-64">
+                {flash?.success && (
+                    <div
+                        role="status"
+                        className="mx-auto mb-4 max-w-5xl rounded-lg border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800"
+                    >
+                        {flash.success}
+                    </div>
+                )}
+                {flash?.info && (
+                    <div
+                        role="status"
+                        className="mx-auto mb-4 max-w-5xl rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-800"
+                    >
+                        {flash.info}
+                    </div>
+                )}
+                {children}
+            </main>
         </div>
     );
 }

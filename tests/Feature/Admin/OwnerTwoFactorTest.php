@@ -230,12 +230,17 @@ class OwnerTwoFactorTest extends TestCase
     {
         $old = $this->enrolledSession();
 
-        // Invalid code rejected; old codes remain valid.
-        $this->post($this->url('/2fa/recovery-codes/regenerate'), ['code' => $this->wrongOtp()])
-            ->assertSessionHasErrors('code');
+        // Invalid code rejected; old codes remain valid. TASK-208: the
+        // regeneration route also requires password confirmation (fresh
+        // window or current_password in-request).
+        $this->post($this->url('/2fa/recovery-codes/regenerate'), [
+            'code' => $this->wrongOtp(),
+            'current_password' => self::PASSWORD,
+        ])->assertSessionHasErrors('code');
 
         $this->post($this->url('/2fa/recovery-codes/regenerate'), [
             'code' => $this->otp(OwnerAccount::owner()->two_factor_secret),
+            'current_password' => self::PASSWORD,
         ])->assertRedirect($this->url('/2fa/recovery-codes'));
 
         $response = $this->get($this->url('/2fa/recovery-codes'));

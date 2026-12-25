@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Http\Middleware\EnsureOwnerReauth;
 use App\Models\OwnerAccount;
 use App\Services\AuditLogger;
 use App\Services\TwoFactorService;
@@ -165,7 +166,44 @@ class TwoFactorController extends Controller
             return redirect()->route('admin.dashboard');
         }
 
-        return view('admin.2fa.recovery-codes', ['codes' => $codes]);
+        // TASK-208: the regenerate form demands the account password unless a
+        // reauth confirmation is still inside its window.
+        return view('admin.2fa.recovery-codes', [
+            'codes' => $codes,
+            'require_password' => ! EnsureOwnerReauth::hasFreshReauth($request),
+        ]);
+    }
+
+    /**
+     * TASK-208: reset 2FA from the console. EnsureOwnerReauth (route
+     * middleware) guarantees a fresh password confirmation — session window
+     * or current_password in this request — before anything is revoked.
+     *
+     * Unlike the artisan zocial:owner:reset-2fa (full revocation of the
+     * secret), this issues a NEW unconfirmed secret so the owner re-enrolls
+     * on the next login instead of silently falling back to password-only.
+     */
+    public function resetTwoFactor(Request $request): RedirectResponse
+    {
+        $owner = Auth::guard('owner')->user();
+
+        if (! $owner instanceof OwnerAccount) {
+            return redirect()->route('admin.login');
+        }
+
+        $owner->forceFill([
+            'two_factor_secret' => app(TwoFactorService::class)->generateSecret(),
+            'two_factor_recovery_codes' => null,
+            'two_factor_confirmed_at' => null,
+        ])->save();
+
+        AuditLogger::record('owner.2fa.reset', $owner, 'owner', null);
+
+        Auth::guard('owner')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('admin.login')->with('success', 'Two-factor authentication has been reset. Sign in to set it up again.');
     }
 
     public function dismissRecoveryCodes(Request $request): RedirectResponse

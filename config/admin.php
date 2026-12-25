@@ -16,6 +16,11 @@ return [
     'idle_timeout' => (int) env('ADMIN_IDLE_TIMEOUT', 1800),      // 30 min
     'absolute_lifetime' => (int) env('ADMIN_ABSOLUTE_LIFETIME', 43200), // 12 h
 
+    // TASK-208: password re-authentication window for sensitive actions
+    // (2FA reset, recovery-code regeneration). Confirmation counts for this
+    // many seconds; after that the action demands the password again.
+    'password_reauth_window' => (int) env('ADMIN_PASSWORD_REAUTH_WINDOW', 600), // 10 min
+
     // Optional IP allowlist (ADM-12) — disabled unless non-empty.
     // Loopback is always implicitly allowed so probes on the box keep working
     // while the allowlist is active.

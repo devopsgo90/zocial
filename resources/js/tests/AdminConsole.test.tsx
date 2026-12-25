@@ -40,10 +40,45 @@ describe('Admin console shell (TASK-207)', () => {
         for (const label of ['Dashboard', 'Monitoring', 'Moderation', 'Advertisements', 'Users', 'Analytics', 'Settings']) {
             expect(screen.getAllByText(label).length).toBeGreaterThan(0);
         }
-        // Six areas are not built yet — labelled "Soon", not navigable.
-        expect(screen.getAllByText('Soon')).toHaveLength(6);
+        // Five areas are not built yet — labelled "Soon", not navigable.
+        // (Settings is live since TASK-208: password change.)
+        expect(screen.getAllByText('Soon')).toHaveLength(5);
         expect(screen.getByRole('link', { name: /dashboard/i })).toHaveClass('bg-accent-soft');
         expect(screen.queryByRole('link', { name: /monitoring/i })).toBeNull();
+    });
+
+    it('links Settings to the password page and marks it active on that path', () => {
+        const { unmount } = render(
+            <AdminLayout>
+                <div />
+            </AdminLayout>,
+        );
+        const settingsLink = screen.getByRole('link', { name: /settings/i });
+        expect(settingsLink).toHaveAttribute('href', '/settings/password');
+        expect(settingsLink).not.toHaveClass('bg-accent-soft');
+        unmount();
+
+        mockUsePage.mockReturnValue({ props: { ...shellProps, url: '/settings/password', title: 'Password' } });
+        render(
+            <AdminLayout>
+                <div />
+            </AdminLayout>,
+        );
+        expect(screen.getByRole('link', { name: /settings/i })).toHaveClass('bg-accent-soft');
+    });
+
+    it('renders flash banners', () => {
+        mockUsePage.mockReturnValue({
+            props: { ...shellProps, flash: { success: 'Password updated.', info: 'Heads up.' } },
+        });
+        render(
+            <AdminLayout>
+                <div />
+            </AdminLayout>,
+        );
+        expect(screen.getAllByRole('status')).toHaveLength(2);
+        expect(screen.getByText('Password updated.')).toBeInTheDocument();
+        expect(screen.getByText('Heads up.')).toBeInTheDocument();
     });
 
     it('toggles the mobile drawer', async () => {
@@ -109,5 +144,14 @@ describe('Admin login page (TASK-207)', () => {
 
         expect(screen.getByRole('alert')).toHaveTextContent('Too many login attempts.');
         expect(screen.getByText('This email is invalid.')).toBeInTheDocument();
+    });
+
+    it('shows the flashed success banner (e.g. after a 2FA reset)', () => {
+        mockUsePage.mockReturnValue({
+            props: { ...shellProps, flash: { success: 'Two-factor authentication has been reset. Sign in to set it up again.' } },
+        });
+        render(<AdminLogin />);
+
+        expect(screen.getByRole('status')).toHaveTextContent('Two-factor authentication has been reset.');
     });
 });

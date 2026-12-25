@@ -167,12 +167,13 @@ class AuditLogTest extends TestCase
         $this->assertSame('enroll', $this->latestLoginRow()->metadata['method']);
 
         // Regenerate with invalid TOTP is logged (was missing before TASK-206).
-        $this->postAs('/2fa/recovery-codes/regenerate', ['code' => $this->wrongOtp()], '203.0.113.82')
+        // TASK-208: regeneration also requires password confirmation.
+        $this->postAs('/2fa/recovery-codes/regenerate', ['code' => $this->wrongOtp(), 'current_password' => self::PASSWORD], '203.0.113.82')
             ->assertSessionHasErrors('code');
         $this->assertDatabaseHas('admin_audit_logs', ['action' => 'owner.2fa_regenerate.failed']);
 
         // Regenerate with valid TOTP logged.
-        $this->postAs('/2fa/recovery-codes/regenerate', ['code' => $this->otp()], '203.0.113.83')
+        $this->postAs('/2fa/recovery-codes/regenerate', ['code' => $this->otp(), 'current_password' => self::PASSWORD], '203.0.113.83')
             ->assertRedirect($this->url('/2fa/recovery-codes'));
         $this->assertDatabaseHas('admin_audit_logs', ['action' => 'owner.2fa_recovery_codes_regenerated']);
     }

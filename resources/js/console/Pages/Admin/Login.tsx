@@ -18,7 +18,7 @@ type LoginProps = SharedProps & {
 // break the SPA flow. Validation errors and old input arrive via the GET
 // /login props (show() reads them from the session).
 export default function AdminLogin() {
-    const { errors, old, csrfToken } = usePage<LoginProps>().props;
+    const { errors, old, csrfToken, flash } = usePage<LoginProps>().props;
     const [email, setEmail] = useState(old?.email ?? '');
     const [password, setPassword] = useState('');
 
@@ -36,6 +36,15 @@ export default function AdminLogin() {
                 </div>
 
                 <Card className="shadow-pop">
+                    {flash?.success && (
+                        <div
+                            role="status"
+                            className="mb-4 flex items-start gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2.5 text-sm text-green-800"
+                        >
+                            {flash.success}
+                        </div>
+                    )}
+
                     {generalError && (
                         <div
                             className="mb-4 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700"

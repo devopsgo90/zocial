@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\OwnerPasswordController;
 use App\Http\Controllers\Admin\OwnerSessionController;
 use App\Http\Controllers\Admin\TwoFactorController;
 use App\Http\Middleware\EnsureOwner;
+use App\Http\Middleware\EnsureOwnerReauth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -48,7 +50,24 @@ Route::middleware(['auth:owner', EnsureOwner::class])->group(function (): void {
     // and regenerate (re-entering a current TOTP code is required).
     Route::get('/2fa/recovery-codes', [TwoFactorController::class, 'showRecoveryCodes'])->name('2fa.recovery-codes');
     Route::post('/2fa/recovery-codes/dismiss', [TwoFactorController::class, 'dismissRecoveryCodes'])->name('2fa.recovery-codes.dismiss');
-    Route::post('/2fa/recovery-codes/regenerate', [TwoFactorController::class, 'regenerateRecoveryCodes'])->name('2fa.recovery-codes.regenerate');
+    // TASK-208: regeneration and full reset both require password
+    // confirmation within the reauth window (or a current_password field
+    // in the same request) — the session alone is not enough.
+    Route::post('/2fa/recovery-codes/regenerate', [TwoFactorController::class, 'regenerateRecoveryCodes'])
+        ->middleware(EnsureOwnerReauth::class)
+        ->name('2fa.recovery-codes.regenerate');
+
+    // TASK-208: revoke 2FA and force re-enrollment on the next login.
+    Route::post('/2fa/reset', [TwoFactorController::class, 'resetTwoFactor'])
+        ->middleware(EnsureOwnerReauth::class)
+        ->name('2fa.reset');
+
+    // TASK-208: password change (current password required) and the
+    // standalone confirmation that opens the reauth window.
+    Route::get('/password/reauth', [OwnerPasswordController::class, 'showReauth'])->name('password.reauth');
+    Route::post('/password/reauth', [OwnerPasswordController::class, 'confirmReauth'])->name('password.reauth.store');
+    Route::get('/settings/password', [OwnerPasswordController::class, 'showChangePassword'])->name('settings.password');
+    Route::post('/settings/password', [OwnerPasswordController::class, 'updatePassword'])->name('settings.password.update');
 
     Route::get('/__me', fn (Request $request) => [
         'id' => $request->user()?->getAuthIdentifier(),
