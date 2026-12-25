@@ -29,7 +29,7 @@ type NavItem = {
 const NAV_ITEMS: NavItem[] = [
     { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
     { label: 'Monitoring', href: '/monitoring', icon: Activity },
-    { label: 'Moderation', icon: ShieldAlert, soon: true },
+    { label: 'Moderation', href: '/moderation', icon: ShieldAlert },
     { label: 'Advertisements', href: '/ads', icon: Megaphone },
     { label: 'Users', icon: Users, soon: true },
     { label: 'Analytics', icon: BarChart3, soon: true },
@@ -38,14 +38,19 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 type PageProps = SharedProps & {
-    url: string;
+    url?: string;
     csrfToken: string;
     title?: string;
     is_owner?: boolean;
 };
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
-    const { auth, url, csrfToken, title, flash } = usePage<PageProps>().props;
+    const page = usePage<PageProps>();
+    // Inertia exposes the current location on the page object itself. `url` is
+    // NOT a shared prop server-side, so reading it from props crashed every
+    // console page in production (undefined.startsWith → blank #app).
+    const url = page.url ?? page.props.url ?? '';
+    const { auth, csrfToken, title, flash } = page.props;
     const [sidebarOpen, setSidebarOpen] = useState(false);
 
     // Close the mobile drawer on every navigation.

@@ -18,7 +18,6 @@ import AdminLogin from '@/console/Pages/Admin/Login';
 
 const shellProps = {
     auth: { user: { id: 1, name: 'Portal Owner', email: 'owner@example.com' }, is_owner: true },
-    url: '/dashboard',
     csrfToken: 'csrf-123',
     title: 'Dashboard',
     errors: null,
@@ -27,7 +26,9 @@ const shellProps = {
 
 describe('Admin console shell (TASK-207)', () => {
     beforeEach(() => {
-        mockUsePage.mockReturnValue({ props: shellProps });
+        // Mirror the real Inertia page shape: current location lives on the
+        // page object (`url`), NOT inside shared props (server never shares it).
+        mockUsePage.mockReturnValue({ url: '/dashboard', props: shellProps });
     });
 
     it('renders all seven console areas with Dashboard active', () => {
@@ -40,10 +41,12 @@ describe('Admin console shell (TASK-207)', () => {
         for (const label of ['Dashboard', 'Monitoring', 'Moderation', 'Advertisements', 'Users', 'Analytics', 'Settings']) {
             expect(screen.getAllByText(label).length).toBeGreaterThan(0);
         }
-        // Four areas are not built yet — labelled "Soon", not navigable.
-        // Dashboard (TASK-217) and Monitoring (TASK-218) are live; Settings
-        // has been live since TASK-208 (password change).
-        expect(screen.getAllByText('Soon')).toHaveLength(4);
+        // Two areas are not built yet — labelled "Soon", not navigable.
+        // Dashboard, Monitoring, Moderation, Advertisements (TASK-238) and
+        // Settings (TASK-208, password change) are live.
+        expect(screen.getAllByText('Soon')).toHaveLength(2);
+        expect(screen.getByRole('link', { name: /moderation/i })).toHaveAttribute('href', '/moderation');
+        expect(screen.getByRole('link', { name: /advertisements/i })).toHaveAttribute('href', '/ads');
         expect(screen.getByRole('link', { name: /dashboard/i })).toHaveClass('bg-accent-soft');
         expect(screen.getByRole('link', { name: /monitoring/i })).toHaveAttribute('href', '/monitoring');
     });
@@ -59,7 +62,7 @@ describe('Admin console shell (TASK-207)', () => {
         expect(settingsLink).not.toHaveClass('bg-accent-soft');
         unmount();
 
-        mockUsePage.mockReturnValue({ props: { ...shellProps, url: '/settings/password', title: 'Password' } });
+        mockUsePage.mockReturnValue({ url: '/settings/password', props: { ...shellProps, title: 'Password' } });
         render(
             <AdminLayout>
                 <div />
@@ -80,6 +83,21 @@ describe('Admin console shell (TASK-207)', () => {
         expect(screen.getAllByRole('status')).toHaveLength(2);
         expect(screen.getByText('Password updated.')).toBeInTheDocument();
         expect(screen.getByText('Heads up.')).toBeInTheDocument();
+    });
+
+    it('renders without crashing when url is absent from props (production shape regression, TASK-238)', () => {
+        // The server never shares a `url` prop; real pages only have it on the
+        // Inertia page object. AdminLayout reading props.url threw a TypeError
+        // and blanked every console page in production.
+        mockUsePage.mockReturnValue({ url: '/ads', props: shellProps });
+        expect(() =>
+            render(
+                <AdminLayout>
+                    <div>ads</div>
+                </AdminLayout>,
+            ),
+        ).not.toThrow();
+        expect(screen.getByRole('link', { name: /advertisements/i })).toHaveClass('bg-accent-soft');
     });
 
     it('toggles the mobile drawer', async () => {
