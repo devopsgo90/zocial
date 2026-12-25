@@ -1216,3 +1216,245 @@ pm.max_requests = 500
 - [ ] Media uploads are stored on local disk and served correctly.
 - [ ] Log rotation is configured for application and Nginx logs.
 - [ ] Firewall allows only necessary ports.
+
+---
+
+# PART II — OWNER ADMIN PORTAL (`admin.zocial.live`)
+
+> Added 2026-12-25. Status: **planned, awaiting owner approval** — nothing in this
+> part is implemented or deployed yet. Assessment, designs, resource estimates and
+> the deployment procedure are in `docs/admin-portal-plan.md`; tasks are
+> TASK-191 … TASK-270 in `tasks.id` (phases A1–A10).
+
+## 13. Admin Portal Overview
+
+The Owner Admin Portal ("Zocial Owner Console") is an extension of the existing
+Zocial application, served from the same codebase, database, Redis, PHP-FPM pool
+and nginx at `https://admin.zocial.live`. It has exactly one administrator: the
+owner of the VPS. All interface text is English.
+
+### 13.1 Stack reconciliation (measured 2026-12-25)
+
+Section 5 predates the build. The installed stack the portal must reuse is:
+PHP 8.5.4 · Laravel 13.49 · inertia-laravel 3.8 / @inertiajs/react 3.12 ·
+React 19.3 · TypeScript 7.1 · Vite 8.4 · Tailwind 4.3 · PostgreSQL 18.7 ·
+Redis 8.0 · nginx 1.28. Laravel Reverb and Inertia SSR listed in sections 5, 6
+and 10 were never installed; real-time behaviour is HTTP polling
+(`resources/js/Hooks/useRealtime.ts`). nginx serves HTTPS on 443.
+
+### 13.2 Constraints
+
+- No new framework, no separate database, no Docker, no new resident daemon.
+- Schema changes are additive only; existing accounts and content are preserved.
+- `zocial.live` must keep working throughout; its nginx file is not edited.
+- No production change (code, migration, nginx, service) without explicit owner approval.
+- External moderation APIs are optional and off until the owner approves one.
+
+## 14. Admin Portal Functional Requirements
+
+### 14.1 Access & Security (ADM)
+
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| ADM-01 | Exactly one administrator account; enforced by a database constraint. | P0 |
+| ADM-02 | No registration, invitation, or role management UI for administrators. | P0 |
+| ADM-03 | The administrator credential is separate from social `users` accounts and is created only by an interactive server-side command. | P0 |
+| ADM-04 | Password + TOTP two-factor login with one-time recovery codes; 2FA enrollment forced at first login. | P0 |
+| ADM-05 | Every admin route and JSON endpoint verifies owner authorization on the server. | P0 |
+| ADM-06 | Admin routes answer only on the admin hostname; user-site routes do not answer there. | P0 |
+| ADM-07 | Login rate limiting (5/min) with lockout; generic failure messages. | P0 |
+| ADM-08 | Dedicated session cookie (host-only, Secure, HttpOnly, SameSite=Strict), 30 min idle timeout, 12 h absolute lifetime, regeneration on login. | P0 |
+| ADM-09 | CSRF protection on all state-changing admin requests. | P0 |
+| ADM-10 | Secure logout invalidating the session. | P0 |
+| ADM-11 | Audit log entry for every administrative action and every login attempt. | P0 |
+| ADM-12 | Optional IP allowlist, disabled unless the owner configures it. | P2 |
+| ADM-13 | No admin credential or secret in source code, `.env.example`, or front-end bundles; admin UI code is not shipped to `zocial.live` visitors. | P0 |
+
+### 14.2 Dashboard & Live Monitoring (MON)
+
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| MON-01 | User statistics: total registered, new today / this week / this month, active (24 h), online now. | P0 |
+| MON-02 | Content statistics: total posts, comments, likes, shares; posts today; posts pending moderation; rejected posts. | P0 |
+| MON-03 | Live activity lists: online users, recent registrations, posts, likes, comments, user activity. | P0 |
+| MON-04 | All figures come from the database or recorded metrics; nothing hard-coded or simulated. | P0 |
+| MON-05 | Online detection by activity heartbeat with a defined timeout (120 s), one count per user, held in Redis, no extra database write per heartbeat. | P0 |
+| MON-06 | The UI distinguishes Total Registered, Online Now, and Recently Active. | P0 |
+| MON-07 | Automatic refresh without page reload: online/summary 10 s, activity 15 s, intervals configurable. | P0 |
+| MON-08 | Interactive time-series charts: online users (area), registrations, posts, likes (lines), comments + shares (multi-series); axes, tooltips, legend, smooth updates, responsive. | P0 |
+| MON-09 | Time filters: 1 h, 6 h, 24 h, 7 d, 30 d, 90 d, custom range; bucket interval adapts (1 min, 5 min, 15 min, 1 h, 1 d, 1 d; custom ≤ 200 points). | P0 |
+| MON-10 | Historical metrics stored in PostgreSQL by a scheduled job (one row per minute, rolled up to hourly after 90 days); survives restarts. Individual heartbeats are never stored. | P0 |
+| MON-11 | Summary cards above the charts: current online, peak online, total registered, new registrations, posts, likes — period-based ones follow the selected range. | P0 |
+| MON-12 | Peak and lowest online values with timestamps for the selected range. | P1 |
+| MON-13 | Missing measurements appear as gaps, never interpolated; "Last updated" timestamp shown; stale state indicated when a refresh fails. | P0 |
+| MON-14 | Cumulative totals and period activity are never mixed in one figure. | P0 |
+
+### 14.3 Content Moderation (MOD)
+
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| MOD-01 | `moderation_status` on posts and comments: pending, approved, flagged, rejected, removed. | P0 |
+| MOD-02 | Only `approved` content is returned by any user-facing query; enforced in the data layer for feed, profile, explore, trending, search, groups, post page, shares, likes, comments. | P0 |
+| MOD-03 | Media of unpublished content is not retrievable through media URLs by anyone except its author and the owner. | P0 |
+| MOD-04 | Automated analysis of post text, comment text, images, and sampled video frames. | P0 |
+| MOD-05 | Configurable categories: sexual/explicit, nudity, graphic violence, hate speech, harassment/bullying, threats/abuse, spam/malicious links, dangerous/illegal, custom. | P0 |
+| MOD-06 | Modular provider interface; local providers by default; external API adapter present but disabled until approved. | P0 |
+| MOD-07 | Safe content is published automatically; text-only content is decided within the request. | P0 |
+| MOD-08 | Fail closed: provider error, timeout, or unprocessed item is flagged for review, never published. | P0 |
+| MOD-09 | Only the owner can approve or reject flagged content; rejected content stays unpublished. | P0 |
+| MOD-10 | The creator is notified of pending, approved, rejected, and removed states and sees the status on their own item. | P1 |
+| MOD-11 | Editing published content re-submits it to moderation. | P0 |
+| MOD-12 | Moderation Center: Pending Review, Flagged, Approved, Rejected, History; each item shows ID, creator, type, submitted at, categories, risk score, text and media preview, status. | P0 |
+| MOD-13 | Owner actions: Approve, Reject, Remove Published Content, Review User Profile, View History; confirmation on destructive actions. | P0 |
+| MOD-14 | Every automated verdict and owner decision is recorded in moderation history; owner decisions also in the audit log. | P0 |
+| MOD-15 | Owner-configurable thresholds, per-category policy, custom term list, and a "hold all media for review" switch. | P1 |
+| MOD-16 | Existing content remains published; an optional rescan lists hits without unpublishing. | P2 |
+
+Known limits to be stated in the UI and owner guide: local text rules do not
+understand context; the local image classifier covers nudity/sexual content only;
+graphic violence and hate symbols in images or video require an external provider
+or manual review; video audio is not analyzed.
+
+### 14.4 Advertisements (ADS)
+
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| ADS-01 | Create, edit, activate, deactivate, schedule, delete advertisements. | P0 |
+| ADS-02 | Banner ads: JPG/JPEG/PNG/WebP image, title, description, destination URL, start, end, placement, status, preview. | P0 |
+| ADS-03 | Video ads: MP4/WebM, same fields, preview, duration validation. | P0 |
+| ADS-04 | Upload validation by content (MIME sniffing, image decode, ffprobe), configurable size/duration/storage limits. | P0 |
+| ADS-05 | Uploaded files stored outside the web root; never executable. | P0 |
+| ADS-06 | Placements: Feed Banner, Feed Video, Sidebar Banner, Explore Banner. | P0 |
+| ADS-07 | Ads become eligible at their start time and stop at their end time without manual action; inactive and expired ads are never served. | P0 |
+| ADS-08 | `zocial.live` retrieves running ads from the backend and labels each one "Sponsored". | P0 |
+| ADS-09 | Impressions and clicks recorded per ad per day; CTR derived; obvious duplicate impressions suppressed (per viewer per 30 min). | P0 |
+| ADS-10 | Performance report per ad with a by-date view; impressions are not described as unique users. | P1 |
+| ADS-11 | Click tracking redirects only to the stored http/https destination. | P0 |
+
+### 14.5 User Management (USR)
+
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| USR-01 | Search users by name, username, or email; filter by status. | P0 |
+| USR-02 | View profile, registration date, last activity, posts, account status. | P0 |
+| USR-03 | Suspend (with reason) and reactivate accounts, each with confirmation. | P0 |
+| USR-04 | Suspended users cannot log in and lose access on their next request. | P0 |
+| USR-05 | No permanent delete action. | P0 |
+| USR-06 | All actions audited. | P0 |
+
+### 14.6 Analytics, System Activity, Settings (SYS)
+
+| ID | Requirement | Priority |
+|----|-------------|----------|
+| SYS-01 | Analytics page: registration trend, daily posts, engagement, daily likes, with date filters. | P1 |
+| SYS-02 | System Activity: searchable audit log; health of database, Redis, queue depth, failed jobs, disk. | P1 |
+| SYS-03 | Settings: refresh intervals, online timeout, moderation policy, ad limits, IP allowlist, password change, 2FA management. | P1 |
+
+### 14.7 UI/UX (AUI)
+
+| ID | Requirement |
+|----|-------------|
+| AUI-01 | Brand "Zocial Owner Console"; primary purple `#7C3AED`, white surfaces, light gray background; existing design tokens reused. |
+| AUI-02 | Sidebar: Overview, User Management, Content Moderation, Advertisements, Analytics, System Activity, Settings. Top bar with owner menu and logout. |
+| AUI-03 | Overview prioritizes live statistics. |
+| AUI-04 | Responsive on desktop and mobile; data tables, status badges, charts. |
+
+## 15. Admin Portal Non-Functional Requirements
+
+| ID | Requirement | Target |
+|----|-------------|--------|
+| ANF-01 | Polling endpoint response time (p95) | ≤ 150 ms |
+| ANF-02 | Series endpoint payload | ≤ 200 points per series |
+| ANF-03 | Additional resident processes | 0 |
+| ANF-04 | Metrics sampler runtime | ≤ 1 s per minute |
+| ANF-05 | User-site bundle size change from admin code | 0 |
+| ANF-06 | Regression | existing PHPUnit and Vitest suites pass unchanged in behaviour |
+
+## 16. Admin Portal Database Changes (additive)
+
+New tables: `owner_accounts`, `admin_audit_logs`, `admin_settings`,
+`metric_snapshots`, `content_moderations`, `moderation_events`, `advertisements`,
+`ad_daily_stats`. New columns: `posts.moderation_status`,
+`comments.moderation_status` (both NOT NULL DEFAULT `'approved'` with CHECK),
+`users.suspended_at`, `users.suspension_reason`. New indexes on `created_at` for
+`users`, `posts`, `comments`, `likes`. Column-level design: 
+`docs/admin-portal-plan.md` §B.2. No existing table, column, or row is dropped,
+renamed, or rewritten.
+
+## 17. Admin Portal Deployment
+
+Separate nginx server block file `zocial-admin` for `admin.zocial.live`
+(ports 80 and 443, own Let's Encrypt certificate, same docroot and FPM socket).
+PostgreSQL and Redis remain loopback-only. Prerequisite: DNS A record
+`admin.zocial.live → 159.65.3.71` (absent on 2026-12-25). Procedure and rollback:
+`docs/admin-portal-plan.md` §B.10.
+
+## 18. Admin Portal Phases
+
+| Phase | Content | Tasks |
+|-------|---------|-------|
+| A1 | Inspection, assessment, plan | TASK-191 – 198 |
+| A2 | Admin authentication and owner authorization | TASK-199 – 209 |
+| A3 | Dashboard and live monitoring | TASK-210 – 220 |
+| A4 | Moderation engine and Moderation Center | TASK-221 – 235 |
+| A5 | Advertisement management backend | TASK-236 – 242 |
+| A6 | Advertisement integration in the Zocial front end | TASK-243 – 246 |
+| A7 | User management | TASK-247 – 251 |
+| A8 | Analytics and audit logging | TASK-252 – 256 |
+| A9 | Security testing | TASK-257 – 262 |
+| A10 | Production deployment | TASK-263 – 270 |
+
+## 19. Admin Portal Acceptance Criteria
+
+### 19.1 Admin security
+
+- [ ] Only the provisioned owner can log in to the portal.
+- [ ] Registered Zocial users cannot access any admin route.
+- [ ] Unauthenticated requests cannot access any administrative resource.
+- [ ] No public admin registration exists.
+- [ ] Administrative actions are logged.
+
+### 19.2 Live dashboard
+
+- [ ] Registered user count matches the database.
+- [ ] Post count matches the database.
+- [ ] Like count matches the database.
+- [ ] Online user count uses the defined activity timeout.
+- [ ] Dashboard refresh works without a page reload.
+- [ ] All requested metrics have charts; online, registration, post, and like fluctuations are visible.
+- [ ] Time-range filters work.
+- [ ] Historical chart data survives an application restart.
+- [ ] Chart values match database or aggregated metric data.
+- [ ] Chart rendering causes no excessive CPU, RAM, or database load.
+- [ ] Charts work on desktop and mobile.
+
+### 19.3 Advertisements
+
+- [ ] Banner upload works.
+- [ ] Video upload works.
+- [ ] Scheduling works.
+- [ ] Expired advertisements are not displayed.
+- [ ] Impressions and clicks are recorded.
+
+### 19.4 Content moderation
+
+- [ ] Safe posts are published.
+- [ ] Flagged posts remain unpublished.
+- [ ] Flagged posts cannot be accessed through public endpoints or media URLs.
+- [ ] Owner approval publishes the content.
+- [ ] Owner rejection keeps the content unpublished.
+- [ ] Moderation history is recorded.
+
+### 19.5 User management
+
+- [ ] Suspended users cannot use the application.
+- [ ] Reactivated users regain access.
+- [ ] No user is permanently deleted by the portal.
+
+### 19.6 Production
+
+- [ ] `zocial.live` continues working.
+- [ ] `admin.zocial.live` works over HTTPS.
+- [ ] No unauthorized database changes.
+- [ ] No critical errors in application logs.
+- [ ] VPS resource consumption remains reasonable.

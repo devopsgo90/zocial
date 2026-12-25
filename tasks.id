@@ -1575,10 +1575,724 @@ PHASE 13: PRODUCTION DEPLOYMENT AND DOCUMENTATION
 
 
 ================================================================================
+PHASE A1: ADMIN PORTAL — INSPECTION AND ARCHITECTURE ASSESSMENT
+================================================================================
+
+- [x] TASK-191: Inspect source code, technology stack and installed versions
+      Phase: A1 — Inspection & Assessment
+      Priority: P0
+      Dependencies: None
+      Criteria: Stack table with versions read from composer/npm/binaries;
+                models, controllers, services, read paths for
+                posts/comments/likes/media identified
+      NOTE (2026-12-25): Verified from `composer show`, `npm ls`, binaries and source read — docs/admin-portal-plan.md A.1-A.3 (Laravel 13.49, Inertia 3, React 19.3, Vite 8.4; no Reverb/SSR).
+
+- [x] TASK-192: Inspect database schema and live data (read-only)
+      Phase: A1 — Inspection & Assessment
+      Priority: P0
+      Dependencies: None
+      Criteria: Migration status, table list, columns/indexes/constraints of
+                users, posts, comments, likes, shares; live row counts
+                recorded; no write executed
+      NOTE (2026-12-25): `migrate:status` 24/24 ran; read-only SQL: users 55, posts 588, comments 1900, likes 7251, shares 0; no moderation/admin/ads/metrics structures exist — plan A.3.
+
+- [x] TASK-193: Inspect existing authentication and authorization
+      Phase: A1 — Inspection & Assessment
+      Priority: P0
+      Dependencies: None
+      Criteria: Guards, session config, login/logout flow, rate limits,
+                policies, MFA availability documented
+      NOTE (2026-12-25): Single `web` session guard, Redis sessions, throttle:login 5/min, no MFA/roles, MAIL_MAILER=log — plan A.4.
+
+- [x] TASK-194: Inspect deployment: nginx, PHP-FPM, systemd, TLS, DNS, resources
+      Phase: A1 — Inspection & Assessment
+      Priority: P0
+      Dependencies: None
+      Criteria: nginx server blocks, FPM pool, units, certificates, DNS for
+                admin subdomain, RAM/CPU/disk headroom recorded
+      NOTE (2026-12-25): nginx file `zocial` (5 server blocks, 443 owned by nginx), pool 24 children, RAM 2.4 GB available, disk 130 GB free; admin.zocial.live has NO DNS record; findings F1 (queue worker dead since 2026-12-24 23:01) and F2 (MediaController visibility bypass, SQL dumped) — plan A.5-A.7.
+
+- [x] TASK-195: Write technical assessment and implementation plan
+      Phase: A1 — Inspection & Assessment
+      Priority: P0
+      Dependencies: TASK-191 through TASK-194
+      Criteria: docs/admin-portal-plan.md covering architecture, stack,
+                database changes, admin authorization, live monitoring,
+                moderation, advertisements, security, resource impact,
+                deployment plan
+      NOTE (2026-12-25): docs/admin-portal-plan.md written (Parts A, B.1-B.10, C); all ten required topics present.
+
+- [x] TASK-196: Update requirement.md with Admin Portal requirements
+      Phase: A1 — Inspection & Assessment
+      Priority: P0
+      Dependencies: TASK-195
+      Criteria: Part II appended: requirement IDs
+                (ADM/MON/MOD/ADS/USR/SYS/AUI), non-functional targets,
+                database changes, deployment, phases, acceptance checklist
+      NOTE (2026-12-25): requirement.md sections 13-19 appended; existing sections 1-12 untouched.
+
+- [x] TASK-197: Record owner decisions D1-D9 and approval to start implementation
+      Phase: A1 — Inspection & Assessment
+      Priority: P0
+      Dependencies: TASK-195
+      Criteria: Owner answers to D1-D9 (plan Part C) written into the plan;
+                explicit approval for Phase A2 received
+      NOTE (2026-12-25): Owner replied "lanjutkan" = all recommendations D1-D9 accepted; recorded in docs/admin-portal-plan.md Part C.
+
+- [ ] TASK-198: Create isolated development working copy and baseline
+      Phase: A1 — Inspection & Assessment
+      Priority: P0
+      Dependencies: TASK-197
+      Criteria: Clone at ~/projects/zocial-dev on branch feature/admin-portal
+                with its own .env bound to zocial_test; production tree
+                untouched; existing PHPUnit + Vitest suites and build pass in
+                the clone (baseline numbers recorded)
+
+
+================================================================================
+PHASE A2: ADMIN PORTAL — ADMIN AUTHENTICATION AND OWNER AUTHORIZATION
+================================================================================
+
+- [ ] TASK-199: Migrations: owner_accounts, admin_audit_logs, admin_settings
+      Phase: A2 — Admin Auth & Owner Authorization
+      Priority: P0
+      Dependencies: TASK-198
+      Criteria: Additive migrations; owner_accounts has CHECK (id = 1) so a
+                second row is rejected by PostgreSQL (test proves it); down()
+                drops only the new tables
+
+- [ ] TASK-200: OwnerAccount model and dedicated `owner` session guard
+      Phase: A2 — Admin Auth & Owner Authorization
+      Priority: P0
+      Dependencies: TASK-199
+      Criteria: config/auth.php gains guard + provider without changing the
+                `web` guard; secrets hidden/encrypted casts;
+                Auth::guard('owner') resolves the owner only
+
+- [ ] TASK-201: Host boundary: routes/admin.php on the admin domain + EnforceHostBoundary
+      Phase: A2 — Admin Auth & Owner Authorization
+      Priority: P0
+      Dependencies: TASK-200
+      Criteria: Admin routes registered under
+                Route::domain(config('admin.domain')) with `admin.` names;
+                user-site routes return 404 on the admin host and admin routes
+                404 elsewhere; separate session cookie zocial_owner_session
+                (host-only, Secure, HttpOnly, SameSite=Strict); tests cover
+                both directions
+
+- [ ] TASK-202: Owner provisioning and recovery artisan commands
+      Phase: A2 — Admin Auth & Owner Authorization
+      Priority: P0
+      Dependencies: TASK-200
+      Criteria: zocial:owner:provision (interactive, hidden input, refuses
+                when a row exists), zocial:owner:reset-password,
+                zocial:owner:reset-2fa; no credential in source/.env/JS;
+                commands tested
+
+- [ ] TASK-203: Admin login and logout
+      Phase: A2 — Admin Auth & Owner Authorization
+      Priority: P0
+      Dependencies: TASK-201, TASK-202
+      Criteria: Password login with throttle 5/min + lockout, generic errors,
+                session regeneration, logout invalidates session and token;
+                6th attempt returns 429 in test and live probe
+
+- [ ] TASK-204: TOTP two-factor authentication with recovery codes
+      Phase: A2 — Admin Auth & Owner Authorization
+      Priority: P0
+      Dependencies: TASK-203
+      Criteria: pragmarx/google2fa + bacon/bacon-qr-code installed; forced
+                enrollment on first login, QR + manual key, challenge step, 8
+                single-use recovery codes, secret stored encrypted; tests for
+                valid/invalid/replayed codes
+
+- [ ] TASK-205: EnsureOwner middleware stack and Gate
+      Phase: A2 — Admin Auth & Owner Authorization
+      Priority: P0
+      Dependencies: TASK-203, TASK-204
+      Criteria: Stack = host boundary, optional IP allowlist, auth:owner, 2FA
+                confirmed, idle 30 min + absolute 12 h timeout; a test
+                iterates the route table and fails if any admin.* route lacks
+                the stack
+
+- [ ] TASK-206: AuditLogger service; authentication events logged
+      Phase: A2 — Admin Auth & Owner Authorization
+      Priority: P0
+      Dependencies: TASK-199
+      Criteria: record(action, target, metadata) writes ip + user agent inside
+                the caller's transaction; login success/failure, logout, 2FA
+                events logged; no update/delete path exists for audit rows
+
+- [ ] TASK-207: Admin front-end entry and Owner Console shell
+      Phase: A2 — Admin Auth & Owner Authorization
+      Priority: P0
+      Dependencies: TASK-201
+      Criteria: Separate Vite entry resources/js/admin.tsx + admin root view +
+                admin Inertia middleware; layout with sidebar (7 items), top
+                bar, logout, responsive; build output shows no admin chunk
+                referenced by the user-site entry
+
+- [ ] TASK-208: Password change and re-authentication for sensitive actions
+      Phase: A2 — Admin Auth & Owner Authorization
+      Priority: P1
+      Dependencies: TASK-204
+      Criteria: Password change requires current password; 2FA reset/allowlist
+                edits require password confirmation within 10 minutes; audited
+
+- [ ] TASK-209: Phase A2 test suite
+      Phase: A2 — Admin Auth & Owner Authorization
+      Priority: P0
+      Dependencies: TASK-199 through TASK-208
+      Criteria: Feature tests: guest redirected, logged-in social user denied
+                on every admin route, owner without 2FA denied, no
+                registration/invite route exists, CSRF plumbing, throttle;
+                full existing suite still green
+
+
+================================================================================
+PHASE A3: ADMIN PORTAL — DASHBOARD AND LIVE MONITORING
+================================================================================
+
+- [ ] TASK-210: Presence tracking in Redis
+      Phase: A3 — Dashboard & Live Monitoring
+      Priority: P0
+      Dependencies: TASK-209
+      Criteria: TouchLastSeen adds ZADD zocial:presence per authenticated
+                request; online = distinct members within the configured
+                timeout (default 120 s); multi-tab user counted once; no
+                additional database write; unit tests with time travel
+
+- [ ] TASK-211: Migration and model: metric_snapshots; created_at indexes
+      Phase: A3 — Dashboard & Live Monitoring
+      Priority: P0
+      Dependencies: TASK-209
+      Criteria: Table with PK (resolution, bucket_at) and nullable
+                online_users; btree created_at indexes on users, posts,
+                comments, likes; additive only
+
+- [ ] TASK-212: Scheduled sampler, rollup and backfill commands
+      Phase: A3 — Dashboard & Live Monitoring
+      Priority: P0
+      Dependencies: TASK-210, TASK-211
+      Criteria: zocial:metrics:sample every minute (idempotent per bucket, <=
+                1 s), 90-day minute retention rolled into hourly rows,
+                zocial:metrics:backfill from real created_at values leaving
+                online_users NULL; heartbeats never stored as rows
+
+- [ ] TASK-213: MetricsService: totals and period statistics
+      Phase: A3 — Dashboard & Live Monitoring
+      Priority: P0
+      Dependencies: TASK-210
+      Criteria: Total/new today/week/month/active/online users; total
+                posts/comments/likes/shares, posts today, pending, rejected;
+                Redis-cached 5-10 s; tests assert equality with direct DB
+                counts
+
+- [ ] TASK-214: Time-series query service
+      Phase: A3 — Dashboard & Live Monitoring
+      Priority: P0
+      Dependencies: TASK-211
+      Criteria: Range to interval mapping (1h/1m, 6h/5m, 24h/15m, 7d/1h,
+                30d/1d, 90d/1d, custom <= 200 points) using date_bin; empty
+                buckets returned as null; peak/lowest online with timestamps;
+                input validation on custom ranges
+
+- [ ] TASK-215: Admin JSON endpoints: summary, live activity, series
+      Phase: A3 — Dashboard & Live Monitoring
+      Priority: P0
+      Dependencies: TASK-213, TASK-214
+      Criteria: Owner-only endpoints returning generated_at; live lists
+                (online users, registrations, posts, likes, comments,
+                activity) limited and indexed; p95 <= 150 ms measured
+
+- [ ] TASK-216: Chart library and chart components
+      Phase: A3 — Dashboard & Live Monitoring
+      Priority: P0
+      Dependencies: TASK-207
+      Criteria: recharts installed (React 19 peer range confirmed); area, line
+                and multi-series components with axes, tooltips, legend,
+                responsive container, smooth dataset updates; colors per spec;
+                works under the CSP
+
+- [ ] TASK-217: Overview page with live statistics
+      Phase: A3 — Dashboard & Live Monitoring
+      Priority: P0
+      Dependencies: TASK-215, TASK-216
+      Criteria: Summary cards, content statistics, live activity panels;
+                polling hooks (10 s / 15 s, configurable, paused when tab
+                hidden); Last updated + stale indicator; no page reload
+
+- [ ] TASK-218: Live monitoring charts page with time filters
+      Phase: A3 — Dashboard & Live Monitoring
+      Priority: P0
+      Dependencies: TASK-216, TASK-217
+      Criteria: Five charts (online, registrations, posts, likes,
+                comments+shares), filters 1h/6h/24h/7d/30d/90d/custom, summary
+                cards following the range, gaps for missing data, cumulative
+                vs period clearly labelled
+
+- [ ] TASK-219: Phase A3 tests
+      Phase: A3 — Dashboard & Live Monitoring
+      Priority: P0
+      Dependencies: TASK-210 through TASK-218
+      Criteria: PHPUnit: counts match DB, online dedupe + timeout, bucket sums
+                correct, gaps not filled, history persists after cache flush;
+                Vitest: chart components render series and gaps, filters
+                trigger refetch
+
+- [ ] TASK-220: Performance and resource check
+      Phase: A3 — Dashboard & Live Monitoring
+      Priority: P1
+      Dependencies: TASK-219
+      Criteria: Query count and latency per endpoint, sampler runtime, admin
+                bundle size, user-site bundle unchanged; numbers recorded in
+                docs/performance-notes.md
+
+
+================================================================================
+PHASE A4: ADMIN PORTAL — CONTENT MODERATION ENGINE AND MODERATION CENTER
+================================================================================
+
+- [ ] TASK-221: Migrations: moderation_status columns, content_moderations, moderation_events
+      Phase: A4 — Moderation Engine & Center
+      Priority: P0
+      Dependencies: TASK-209
+      Criteria: posts/comments get NOT NULL DEFAULT 'approved' + CHECK + index
+                (existing rows remain published, verified by count
+                before/after); morph-unique content_moderations; append-only
+                moderation_events
+
+- [ ] TASK-222: Published-content global scope on Post and Comment
+      Phase: A4 — Moderation Engine & Center
+      Priority: P0
+      Dependencies: TASK-221
+      Criteria: Only approved rows (plus the viewer's own) returned by
+                default; admin opts out explicitly; PostResource tolerates
+                hidden shared_post; comments_count and notifications applied
+                at publish time; N+1 guard still green
+
+- [ ] TASK-223: Fix media authorization (finding F2) and make it moderation-aware
+      Phase: A4 — Moderation Engine & Center
+      Priority: P0
+      Dependencies: TASK-222
+      Criteria: MediaController serves originals, thumbnails and variants only
+                for posts the viewer may see and that are published (or own);
+                regression test: friends/private and flagged media return 404
+                for other users
+
+- [ ] TASK-224: Moderation core: provider interface, result object, categories, settings
+      Phase: A4 — Moderation Engine & Center
+      Priority: P0
+      Dependencies: TASK-221
+      Criteria: ModerationProvider contract, per-category scores 0-1, pipeline
+                aggregator, thresholds and category switches read from
+                admin_settings with safe defaults
+
+- [ ] TASK-225: Local text, spam and malicious-link analyzers
+      Phase: A4 — Moderation Engine & Center
+      Priority: P0
+      Dependencies: TASK-224
+      Criteria: English + Indonesian lexicons per category, normalization
+                (case, leetspeak, repeats, separators), word-boundary
+                matching, custom terms; URL extraction, link count,
+                shortener/blocklist domains, duplicate-post and mention-flood
+                heuristics; table-driven tests incl. false-positive cases
+
+- [ ] TASK-226: Image classifier spike and local provider
+      Phase: A4 — Moderation Engine & Center
+      Priority: P0
+      Dependencies: TASK-224
+      Criteria: Spike: open NSFW ONNX model via PHP FFI in the queue worker —
+                RSS and latency measured against the 512 MB unit cap, result
+                reported to the owner; provider implemented, or documented
+                fallback (subprocess / hold-for-review) chosen
+
+- [ ] TASK-227: Video frame sampling
+      Phase: A4 — Moderation Engine & Center
+      Priority: P1
+      Dependencies: TASK-226
+      Criteria: ffmpeg extracts 1 frame per 3 s (max 12) into scratch storage,
+                frames classified, max score used, temp files removed;
+                unreadable video is flagged (fail closed)
+
+- [ ] TASK-228: External moderation provider adapter (disabled)
+      Phase: A4 — Moderation Engine & Center
+      Priority: P2
+      Dependencies: TASK-224
+      Criteria: Adapter behind the same interface, off by default, cannot be
+                enabled without an owner-entered key in settings; no outbound
+                call when disabled (test)
+
+- [ ] TASK-229: Submission workflow and fail-closed handling
+      Phase: A4 — Moderation Engine & Center
+      Priority: P0
+      Dependencies: TASK-222, TASK-225, TASK-226
+      Criteria: Posts, group posts, shares, comments and edits enter as
+                pending; text-only decided in-request; media via
+                ModerateContent job; exception/timeout/retries exhausted and
+                pending > 10 min all end as flagged; nothing publishes on
+                failure (tests)
+
+- [ ] TASK-230: Creator notifications and status badge
+      Phase: A4 — Moderation Engine & Center
+      Priority: P1
+      Dependencies: TASK-229
+      Criteria: Pending/approved/rejected/removed notifications through the
+                existing Notifier; author sees a status badge on own
+                post/comment; other users see nothing
+
+- [ ] TASK-231: Moderation Center pages
+      Phase: A4 — Moderation Engine & Center
+      Priority: P0
+      Dependencies: TASK-207, TASK-229
+      Criteria: Tabs Pending Review / Flagged / Approved / Rejected / History;
+                item shows ID, creator, type, submitted at, categories, risk
+                score, text preview, media preview via owner-only route,
+                status; pagination and filters
+
+- [ ] TASK-232: Owner moderation actions
+      Phase: A4 — Moderation Engine & Center
+      Priority: P0
+      Dependencies: TASK-231
+      Criteria: Approve, Reject, Remove Published Content, Review User
+                Profile, View History; confirmation dialogs on destructive
+                actions; each decision in one transaction with
+                moderation_events + admin_audit_logs
+
+- [ ] TASK-233: Moderation settings page
+      Phase: A4 — Moderation Engine & Center
+      Priority: P1
+      Dependencies: TASK-224, TASK-231
+      Criteria: Thresholds, per-category policy, custom terms, hold-all-media
+                switch; validated server-side; changes audited
+
+- [ ] TASK-234: Phase A4 tests: every read path
+      Phase: A4 — Moderation Engine & Center
+      Priority: P0
+      Dependencies: TASK-222 through TASK-232
+      Criteria: Safe post publishes; flagged post absent from feed, profile,
+                explore, trending, search, group feed, post page, share, like,
+                comment and media URL; approve publishes; reject stays hidden;
+                provider failure never publishes; history rows written
+
+- [ ] TASK-235: Existing-content rescan command
+      Phase: A4 — Moderation Engine & Center
+      Priority: P2
+      Dependencies: TASK-225
+      Criteria: zocial:moderation:rescan lists text-rule hits on existing
+                posts/comments for review; changes no status unless --flag is
+                passed; dry run verified against the test DB
+
+
+================================================================================
+PHASE A5: ADMIN PORTAL — ADVERTISEMENT MANAGEMENT BACKEND
+================================================================================
+
+- [ ] TASK-236: Migrations and models: advertisements, ad_daily_stats
+      Phase: A5 — Advertisement Backend
+      Priority: P0
+      Dependencies: TASK-209
+      Criteria: Additive tables with indexes (placement, is_active, starts_at,
+                ends_at) and unique (advertisement_id, date); derived state
+                accessor Scheduled/Running/Expired/Paused
+
+- [ ] TASK-237: Ad media validation and storage
+      Phase: A5 — Advertisement Backend
+      Priority: P0
+      Dependencies: TASK-236
+      Criteria: Banner: finfo MIME JPEG/PNG/WebP + decode + re-encode; video:
+                finfo MP4/WebM + ffprobe stream/codec/duration; configurable
+                size, duration and total-storage limits; stored under media
+                disk ads/ with UUID names
+
+- [ ] TASK-238: Admin advertisement CRUD
+      Phase: A5 — Advertisement Backend
+      Priority: P0
+      Dependencies: TASK-207, TASK-237
+      Criteria: Create, edit, activate, deactivate, schedule, delete
+                (confirmation), list with derived state; form requests
+                validate dates and http/https destination; all mutations
+                audited
+
+- [ ] TASK-239: Preview before publishing
+      Phase: A5 — Advertisement Backend
+      Priority: P1
+      Dependencies: TASK-238
+      Criteria: Banner and video preview in the placement frame through the
+                owner-only media route; inactive ads previewable by the owner
+                only
+
+- [ ] TASK-240: Ad serving service
+      Phase: A5 — Advertisement Backend
+      Priority: P0
+      Dependencies: TASK-236
+      Criteria: Eligibility evaluated at query time (active AND started AND
+                not ended), per placement, rotation, 30 s cache invalidated on
+                ad change; tests with time travel across start and end
+
+- [ ] TASK-241: Impression and click tracking
+      Phase: A5 — Advertisement Backend
+      Priority: P0
+      Dependencies: TASK-240
+      Criteria: Beacon endpoint with per-viewer 30 min Redis dedupe; click
+                endpoint records then redirects to the stored destination
+                only; upsert into ad_daily_stats; throttled; tests
+
+- [ ] TASK-242: Advertisement performance reports
+      Phase: A5 — Advertisement Backend
+      Priority: P1
+      Dependencies: TASK-241
+      Criteria: Per-ad impressions, clicks, CTR, status and by-date chart;
+                totals equal ad_daily_stats sums; wording says impressions,
+                not unique users
+
+
+================================================================================
+PHASE A6: ADMIN PORTAL — ADVERTISEMENT INTEGRATION WITH ZOCIAL FRONTEND
+================================================================================
+
+- [ ] TASK-243: User-site ad endpoints and ad media route
+      Phase: A6 — Advertisement Frontend Integration
+      Priority: P0
+      Dependencies: TASK-240
+      Criteria: GET /ads/serve?placement= for authenticated users; ad media
+                streamed only while the ad is running; expired/inactive ads
+                return nothing and their media 404s
+
+- [ ] TASK-244: Sponsored components
+      Phase: A6 — Advertisement Frontend Integration
+      Priority: P0
+      Dependencies: TASK-243
+      Criteria: Feed banner, feed video and sidebar banner cards, each
+                labelled Sponsored, impression beacon at >= 50% visible for 1
+                s, click through the tracking URL
+
+- [ ] TASK-245: Feed and sidebar integration
+      Phase: A6 — Advertisement Frontend Integration
+      Priority: P0
+      Dependencies: TASK-244
+      Criteria: Feed inserts an ad after every N posts (configurable) without
+                breaking infinite scroll; RightSidebar slot; explore slot;
+                layout unchanged when no ad is running
+
+- [ ] TASK-246: Phase A6 tests
+      Phase: A6 — Advertisement Frontend Integration
+      Priority: P0
+      Dependencies: TASK-243 through TASK-245
+      Criteria: Feature: scheduled ad appears at start and disappears at end;
+                Vitest: label rendered, beacon fired once; existing front-end
+                tests still green
+
+
+================================================================================
+PHASE A7: ADMIN PORTAL — USER MANAGEMENT
+================================================================================
+
+- [ ] TASK-247: Migration: users.suspended_at, users.suspension_reason
+      Phase: A7 — User Management
+      Priority: P0
+      Dependencies: TASK-209
+      Criteria: Nullable columns, no existing row changed; model helpers
+                isSuspended(), suspend(), reactivate()
+
+- [ ] TASK-248: Suspension enforcement on the user site
+      Phase: A7 — User Management
+      Priority: P0
+      Dependencies: TASK-247
+      Criteria: Login refuses suspended accounts with a clear message;
+                EnsureNotSuspended logs out a suspended user on the next
+                request (finding F4); self-deactivation flow unchanged; tests
+
+- [ ] TASK-249: Admin user list and search
+      Phase: A7 — User Management
+      Priority: P0
+      Dependencies: TASK-207
+      Criteria: Search by name/username/email, status filter, sort,
+                pagination; columns: registered, last seen, status, counts
+
+- [ ] TASK-250: Admin user detail
+      Phase: A7 — User Management
+      Priority: P0
+      Dependencies: TASK-249
+      Criteria: Profile, registration date, activity summary, posts with
+                moderation status, account status, link from Moderation Center
+
+- [ ] TASK-251: Suspend and reactivate actions
+      Phase: A7 — User Management
+      Priority: P0
+      Dependencies: TASK-248, TASK-250
+      Criteria: Confirmation dialogs, required reason on suspend, audited,
+                user notified; no delete action anywhere in the portal (route-
+                table test)
+
+
+================================================================================
+PHASE A8: ADMIN PORTAL — ANALYTICS AND AUDIT LOGGING
+================================================================================
+
+- [ ] TASK-252: Analytics page
+      Phase: A8 — Analytics & Audit Logging
+      Priority: P1
+      Dependencies: TASK-214, TASK-216
+      Criteria: Registration trend, daily posts, engagement
+                (likes+comments+shares), daily likes with date filters and
+                period comparison; values equal aggregated metrics
+
+- [ ] TASK-253: System Activity page
+      Phase: A8 — Analytics & Audit Logging
+      Priority: P1
+      Dependencies: TASK-206, TASK-207
+      Criteria: Audit log viewer with filters by action/date/target; health
+                panel: database, Redis, queue depth, failed jobs, disk usage
+
+- [ ] TASK-254: Settings page
+      Phase: A8 — Analytics & Audit Logging
+      Priority: P1
+      Dependencies: TASK-207, TASK-233
+      Criteria: Refresh intervals, online timeout, ad limits, IP allowlist,
+                password change, 2FA management; all changes audited
+
+- [ ] TASK-255: Audit coverage test
+      Phase: A8 — Analytics & Audit Logging
+      Priority: P0
+      Dependencies: TASK-206
+      Criteria: Test enumerates every mutating admin route and asserts an
+                audit row is written when it is called
+
+- [ ] TASK-256: Owner guide and route map
+      Phase: A8 — Analytics & Audit Logging
+      Priority: P1
+      Dependencies: TASK-252 through TASK-254
+      Criteria: docs/admin-portal.md (login, 2FA, moderation, ads, users,
+                recovery commands, known limits); docs/route-map.md and
+                .env.example updated
+
+
+================================================================================
+PHASE A9: ADMIN PORTAL — SECURITY TESTING
+================================================================================
+
+- [ ] TASK-257: Authorization matrix test
+      Phase: A9 — Security Testing
+      Priority: P0
+      Dependencies: TASK-209 through TASK-256
+      Criteria: Every admin route x {guest, social user, owner without 2FA,
+                owner} asserted; only the last column succeeds
+
+- [ ] TASK-258: Live security probes script
+      Phase: A9 — Security Testing
+      Priority: P0
+      Dependencies: TASK-257
+      Criteria: deploy/admin-security-probes.sh: CSRF 419, login throttle 429,
+                host boundary 404s, headers (DENY, noindex, HSTS), cookie
+                flags; run against the dev server and later production
+
+- [ ] TASK-259: Upload attack tests
+      Phase: A9 — Security Testing
+      Priority: P0
+      Dependencies: TASK-237
+      Criteria: PHP in image, polyglot, SVG, wrong extension, oversized, over-
+                long video, path traversal names all rejected; stored files
+                never served with an executable type
+
+- [ ] TASK-260: Moderation bypass tests
+      Phase: A9 — Security Testing
+      Priority: P0
+      Dependencies: TASK-234
+      Criteria: Edit-after-approval, sharing flagged content, direct media
+                URL, search and trending leaks, comment on hidden post — all
+                blocked
+
+- [ ] TASK-261: Full regression
+      Phase: A9 — Security Testing
+      Priority: P0
+      Dependencies: TASK-257 through TASK-260
+      Criteria: Complete PHPUnit suite, Vitest suite, tsc and production build
+                pass in the dev clone; counts recorded
+
+- [ ] TASK-262: Security audit document update
+      Phase: A9 — Security Testing
+      Priority: P1
+      Dependencies: TASK-261
+      Criteria: docs/security-audit.md extended with admin portal findings,
+                evidence and residual risks
+
+
+================================================================================
+PHASE A10: ADMIN PORTAL — PRODUCTION DEPLOYMENT
+================================================================================
+
+- [ ] TASK-263: DNS record for admin.zocial.live (owner action)
+      Phase: A10 — Production Deployment
+      Priority: P0
+      Dependencies: None
+      Criteria: A record admin.zocial.live -> 159.65.3.71 resolves from the
+                server and from a public resolver
+
+- [ ] TASK-264: Root script: certificate, nginx server block, queue unit fix
+      Phase: A10 — Production Deployment
+      Priority: P0
+      Dependencies: TASK-263
+      Criteria: deploy/setup-root-admin-portal.sh: certbot webroot cert, new
+                file sites-available/zocial-admin (existing zocial file
+                untouched), Restart=always on zocial-queue (finding F1), nginx
+                -t then reload; idempotent; reviewed by owner before running
+
+- [ ] TASK-265: Pre-deploy backup and restore check
+      Phase: A10 — Production Deployment
+      Priority: P0
+      Dependencies: TASK-262
+      Criteria: deploy/backup.sh run, dump restorable into zocial_restoretest,
+                snapshot ID recorded
+
+- [ ] TASK-266: Deploy code and additive migrations to production
+      Phase: A10 — Production Deployment
+      Priority: P0
+      Dependencies: TASK-264, TASK-265
+      Criteria: deploy/deploy.sh; migrate output shows only new
+                tables/columns/indexes; row counts of
+                users/posts/comments/likes identical before and after; caches
+                rebuilt; queue worker running
+
+- [ ] TASK-267: Provision the owner account and enroll 2FA
+      Phase: A10 — Production Deployment
+      Priority: P0
+      Dependencies: TASK-266
+      Criteria: zocial:owner:provision run on the server by the owner; first
+                login completes TOTP enrollment; recovery codes stored by the
+                owner
+
+- [ ] TASK-268: Metrics backfill and scheduler verification
+      Phase: A10 — Production Deployment
+      Priority: P1
+      Dependencies: TASK-266
+      Criteria: zocial:metrics:backfill run; sampler writes one row per
+                minute; charts show data after a php-fpm reload and a Redis
+                cache clear
+
+- [ ] TASK-269: Production smoke test
+      Phase: A10 — Production Deployment
+      Priority: P0
+      Dependencies: TASK-266, TASK-267
+      Criteria: zocial.live: login, feed, post, like, comment, media, ads
+                slot; admin.zocial.live over HTTPS with valid certificate;
+                guest and social-user probes denied; laravel log free of ERROR
+                entries
+
+- [ ] TASK-270: Resource watch and final acceptance
+      Phase: A10 — Production Deployment
+      Priority: P0
+      Dependencies: TASK-269
+      Criteria: RAM, load, Redis memory, queue depth and slow log checked
+                after 24 h; every item of requirement.md section 19 verified
+                with evidence; rollback path documented
+
+
+================================================================================
 SUMMARY
 ================================================================================
 
-Total Tasks:   190
+Total Tasks:   270  (190 platform, completed + 80 admin portal)
 Phase  1: 12 tasks  [x] Completed
 Phase  2: 11 tasks  [x] Completed
 Phase  3: 13 tasks  [x] Completed
@@ -1592,5 +2306,17 @@ Phase 10: 13 tasks  [x] Completed
 Phase 11: 14 tasks  [x] Completed
 Phase 12: 13 tasks  [x] Completed
 Phase 13: 18 tasks  [x] Completed
+
+Admin Portal (TASK-191 – TASK-270) — plan: docs/admin-portal-plan.md
+Phase  A1:  8 tasks  [~] In progress (6/8)
+Phase  A2: 11 tasks  [ ] Not started
+Phase  A3: 11 tasks  [ ] Not started
+Phase  A4: 15 tasks  [ ] Not started
+Phase  A5:  7 tasks  [ ] Not started
+Phase  A6:  4 tasks  [ ] Not started
+Phase  A7:  5 tasks  [ ] Not started
+Phase  A8:  5 tasks  [ ] Not started
+Phase  A9:  6 tasks  [ ] Not started
+Phase A10:  8 tasks  [ ] Not started
 
 ================================================================================
