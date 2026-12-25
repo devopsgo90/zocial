@@ -1747,13 +1747,49 @@ PHASE A2: ADMIN PORTAL — ADMIN AUTHENTICATION AND OWNER AUTHORIZATION
                 feature/admin-portal, pushed; production code untouched
                 (deploy phase A9).
 
-- [ ] TASK-206: AuditLogger service; authentication events logged
+- [x] TASK-206: AuditLogger service; authentication events logged
       Phase: A2 — Admin Auth & Owner Authorization
       Priority: P0
       Dependencies: TASK-199
       Criteria: record(action, target, metadata) writes ip + user agent inside
                 the caller's transaction; login success/failure, logout, 2FA
                 events logged; no update/delete path exists for audit rows
+      NOTE (2026-12-25): AuditLogger (app/Services/AuditLogger.php) — single
+                static record(), direct insert inside the caller's transaction
+                (rollback verified: a row written before an exception does not
+                survive), ip/user_agent capped with mb_substr (45/255) —
+                Str::limit previously appended an ellipsis (256 chars) and
+                blew the varchar(255) column → pgsql 22001 → 500 on failed
+                logins with long UA (real prod bug, fixed). Event coverage:
+                owner.login (method password/enroll/totp/recovery/enroll_resume),
+                owner.login.failed (metadata email lowercase + reason
+                invalid_credentials|two_factor, owner_id null),
+                owner.password_verified_pending_2fa (metadata next= enroll|
+                challenge), owner.logout, owner.2fa_enrolled,
+                owner.2fa_enroll.failed, owner.2fa_regenerate.failed (added
+                this task — was missing), owner.2fa_recovery_codes_regenerated.
+                TASK-206 also closed two audit gaps found by the tests: the
+                confirmed-owner auto-login on pending session (GET /2fa/enroll
+                and POST /2fa/enroll) now logs owner.login method
+                enroll_resume (TwoFactorController::showEnrollment +
+                storeEnrollment). Append-only proven by test: no admin.*
+                route accepts PUT/PATCH/DELETE, AdminAuditLog declares no
+                mutators (only Laravel's casts() helper), model has no
+                updated_at/UPDATED_AT, AuditLogger exposes only record(). The
+                enrollment lockout (5/10min) runs before verification and
+                audits owner.login.failed reason two_factor. Tests:
+                tests/Feature/Admin/AuditLogTest (8 tests / 118 assertions:
+                login success+ip+ua, failure w/o owner+ua truncation, logout,
+                enroll flow incl. regenerate failed/ok, challenge flow incl.
+                totp/recovery/single-use reuse rejection, enroll_resume auto
+                login, transactional atomicity, no-mutating-path). Full suite
+                240/240 (1907 assertions). Note: this build's
+                MakesHttpRequests::post() takes only ($uri,$data,$headers) —
+                test IPs/UA go through $this->call() with a $server array; and
+                the login throttle keys include IP with counters in a
+                persistent cache, so tests use unique IPs per test method.
+                Dev commit 00c2d67 on feature/admin-portal, pushed; production
+                code untouched (deploy phase A9).
 
 - [ ] TASK-207: Admin front-end entry and Owner Console shell
       Phase: A2 — Admin Auth & Owner Authorization
