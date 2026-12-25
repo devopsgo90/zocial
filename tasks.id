@@ -1791,7 +1791,7 @@ PHASE A2: ADMIN PORTAL — ADMIN AUTHENTICATION AND OWNER AUTHORIZATION
                 Dev commit 00c2d67 on feature/admin-portal, pushed; production
                 code untouched (deploy phase A9).
 
-- [ ] TASK-207: Admin front-end entry and Owner Console shell
+- [x] TASK-207: Admin front-end entry and Owner Console shell
       Phase: A2 — Admin Auth & Owner Authorization
       Priority: P0
       Dependencies: TASK-201
@@ -1799,6 +1799,52 @@ PHASE A2: ADMIN PORTAL — ADMIN AUTHENTICATION AND OWNER AUTHORIZATION
                 admin Inertia middleware; layout with sidebar (7 items), top
                 bar, logout, responsive; build output shows no admin chunk
                 referenced by the user-site entry
+      NOTE (2026-12-25): Separate build entry: vite.config.ts inputs now
+                resources/css/admin.css + resources/js/admin.tsx (own manifest
+                entries). Console app: resources/js/admin.tsx (createInertiaApp,
+                lazy chunks via import.meta.glob over ./console/Pages/**/*.tsx,
+                ToastProvider, progress bar). Pages live under
+                resources/js/console/Pages/Admin/ (Login, Dashboard, Layout/
+                AdminLayout) — deliberately OUTSIDE js/Pages so the user-site
+                glob './Pages/**/*.tsx' never bundles them; config/inertia.php
+                paths gained resource_path('js/console/Pages') for
+                assertInertia existence checks. Build verified: manifest has
+                both admin entries; site entry = 3 files with ZERO admin/
+                console chunks (grep for admin-*/Pages/Admin/console/Pages in
+                all site-entry assets → none); admin strings (Moderation, Sign
+                out) live only in admin chunks. Root view: resources/views/
+                admin/app.blade.php (body class admin-console); HandleInertiaRequests
+                now overrides rootView() → 'admin.app' on config('admin.domain')
+                only (site keeps 'app'), shares owner-guard auth
+                (Auth::guard('owner')->user() when web-guard null) + is_owner +
+                csrfToken (admin-only prop; plain form POST login + logout use
+                it). bootstrap/app.php exception renderable returns null on the
+                admin host so site-entry Errors/Generic never renders there.
+                OwnerSessionController::show() → Inertia::render('Admin/Login',
+                title/errors/old from session) and /dashboard →
+                Inertia::render('Admin/Dashboard'); Blade stubs deleted. Login
+                is a plain form POST (not Inertia visit) because post-login
+                redirects target the Blade 2FA challenge/enroll pages — an
+                X-Inertia follow-up to a Blade route would break the SPA flow;
+                2FA pages remain Blade by design (conversion later). Layout:
+                AdminLayout = 7 sidebar items (Dashboard live; Monitoring,
+                Moderation, Advertisements, Users, Analytics, Settings render
+                as disabled "Soon" — no routes yet), top bar (owner name +
+                sign-out form POST /logout with _token), mobile drawer with
+                overlay closing on navigation, md:pl-64 desktop offset.
+                Tests: AdminConsoleShellTest (3 PHP: guest login → Inertia
+                Admin/Login + console marker + csrfToken prop; authenticated
+                dashboard → Admin/Dashboard props title/auth.name/is_owner;
+                site root never renders admin marker) + OwnerLoginTest updated
+                to assertInertia; AdminConsole.test.tsx (6 Vitest: all 7 nav
+                items + 6 Soon badges + Dashboard active class, drawer toggle,
+                logout form action/_token/sign-out button, owner name in top
+                bar, login form POST /login + _token + old email restored,
+                credential banner + field error from props). tsc clean; vitest
+                33/33; full PHP suite 243/243 (1950 assertions). Dev commit
+                ffa03f6 on feature/admin-portal, pushed; production code
+                untouched (deploy phase A9 — browser smoke of the real admin
+                host needed there, /etc/hosts admin.localhost → dev server).
 
 - [ ] TASK-208: Password change and re-authentication for sensitive actions
       Phase: A2 — Admin Auth & Owner Authorization
