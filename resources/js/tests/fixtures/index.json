@@ -1,0 +1,96 @@
+{
+    "name": "Zocial",
+    "unreadNotifications": null,
+    "unreadMessages": null,
+    "csrfToken": "01Q8NSPL8kyej4BdPezPYXKUUbGEJQO4N963Upvt",
+    "title": "Moderation",
+    "tab": "flagged",
+    "type": null,
+    "counts": {
+        "pending": 0,
+        "flagged": 2,
+        "approved": 0,
+        "rejected": 0
+    },
+    "items": [
+        {
+            "id": 2,
+            "content_type": "App\\Models\\Comment",
+            "content_id": 1,
+            "kind": "comment",
+            "status": "flagged",
+            "categories": [
+                "harassment"
+            ],
+            "category_labels": [
+                "Harassment"
+            ],
+            "risk_score": 0.99,
+            "decided_by_owner": false,
+            "decision_note": "Threshold exceeded: harassment",
+            "provider": "local-text+external",
+            "created_at": "2026-12-25T23:03:22+00:00",
+            "updated_at": "2026-12-25T23:03:22+00:00",
+            "author": {
+                "id": 2,
+                "name": "Herman Hoppe",
+                "username": "wintheiser_bessie428",
+                "avatar_url": null
+            },
+            "excerpt": "bodoh anjing",
+            "content": "bodoh anjing",
+            "post_id": 1,
+            "media": [],
+            "has_media": false
+        },
+        {
+            "id": 1,
+            "content_type": "App\\Models\\Post",
+            "content_id": 2,
+            "kind": "post",
+            "status": "flagged",
+            "categories": [
+                "manual_review"
+            ],
+            "category_labels": [
+                "Manual review"
+            ],
+            "risk_score": 1,
+            "decided_by_owner": false,
+            "decision_note": "Threshold exceeded: manual_review",
+            "provider": "local-text+local-image+external",
+            "created_at": "2026-12-25T23:03:21+00:00",
+            "updated_at": "2026-12-25T23:03:22+00:00",
+            "author": {
+                "id": 1,
+                "name": "Prof. Davion Fay Jr.",
+                "username": "jaskolski_christine618",
+                "avatar_url": null
+            },
+            "excerpt": "media pending review",
+            "content": "media pending review",
+            "post_id": 2,
+            "media": [
+                {
+                    "id": 1,
+                    "type": "photo",
+                    "url": "http:\/\/admin.localhost\/moderation\/media\/1",
+                    "thumb_url": "http:\/\/admin.localhost\/moderation\/media\/1"
+                }
+            ],
+            "has_media": true
+        }
+    ],
+    "pagination": {
+        "current_page": 1,
+        "last_page": 1,
+        "per_page": 20,
+        "total": 2,
+        "from": 1,
+        "to": 2,
+        "first": "http:\/\/admin.localhost\/moderation?tab=flagged&page=1",
+        "prev": null,
+        "next": null,
+        "last": "http:\/\/admin.localhost\/moderation?tab=flagged&page=1"
+    }
+}

@@ -1,0 +1,99 @@
+{
+    "name": "Zocial",
+    "unreadNotifications": null,
+    "unreadMessages": null,
+    "csrfToken": "01Q8NSPL8kyej4BdPezPYXKUUbGEJQO4N963Upvt",
+    "title": "Moderation #2",
+    "moderation": {
+        "id": 2,
+        "content_type": "App\\Models\\Comment",
+        "content_id": 1,
+        "kind": "comment",
+        "status": "flagged",
+        "categories": [
+            "harassment"
+        ],
+        "category_labels": [
+            "Harassment"
+        ],
+        "risk_score": 0.99,
+        "decided_by_owner": false,
+        "decision_note": "Threshold exceeded: harassment",
+        "provider": "local-text+external",
+        "created_at": "2026-12-25T23:03:22+00:00",
+        "updated_at": "2026-12-25T23:03:22+00:00",
+        "author": {
+            "id": 2,
+            "name": "Herman Hoppe",
+            "username": "wintheiser_bessie428",
+            "avatar_url": null
+        },
+        "excerpt": "bodoh anjing",
+        "content": "bodoh anjing",
+        "post_id": 1,
+        "media": [],
+        "has_media": false
+    },
+    "history": [
+        {
+            "id": 3,
+            "event": "submitted",
+            "created_at": "2026-12-25T23:03:22+00:00",
+            "payload": {
+                "resubmit": false,
+                "content_id": 1,
+                "content_type": "App\\Models\\Comment"
+            },
+            "moderation_id": 2,
+            "moderation_status": "flagged",
+            "content_type": "App\\Models\\Comment",
+            "content_id": 1,
+            "author": {
+                "name": "Herman Hoppe",
+                "username": "wintheiser_bessie428"
+            },
+            "excerpt": "bodoh anjing",
+            "categories": [
+                "harassment"
+            ],
+            "risk_score": 0.99
+        },
+        {
+            "id": 4,
+            "event": "auto_flagged",
+            "created_at": "2026-12-25T23:03:22+00:00",
+            "payload": {
+                "reason": "Threshold exceeded: harassment",
+                "provider": "local-text+external",
+                "categories": [
+                    "harassment"
+                ],
+                "risk_score": 0.99,
+                "previous_status": "pending"
+            },
+            "moderation_id": 2,
+            "moderation_status": "flagged",
+            "content_type": "App\\Models\\Comment",
+            "content_id": 1,
+            "author": {
+                "name": "Herman Hoppe",
+                "username": "wintheiser_bessie428"
+            },
+            "excerpt": "bodoh anjing",
+            "categories": [
+                "harassment"
+            ],
+            "risk_score": 0.99
+        }
+    ],
+    "author": {
+        "id": 2,
+        "name": "Herman Hoppe",
+        "username": "wintheiser_bessie428",
+        "avatar_url": null,
+        "members_since": "2026-12-25T23:03:21+00:00",
+        "posts_total": 0,
+        "posts_approved": 0,
+        "recent_posts": []
+    }
+}

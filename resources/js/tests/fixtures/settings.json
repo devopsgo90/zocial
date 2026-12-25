@@ -1,0 +1,87 @@
+{
+    "name": "Zocial",
+    "unreadNotifications": null,
+    "unreadMessages": null,
+    "csrfToken": "01Q8NSPL8kyej4BdPezPYXKUUbGEJQO4N963Upvt",
+    "title": "Moderation settings",
+    "settings": {
+        "thresholds": {
+            "sexual": 0.6,
+            "nudity": 0.6,
+            "violence": 0.7,
+            "hate": 0.65,
+            "harassment": 0.65,
+            "threats": 0.65,
+            "spam": 0.6,
+            "dangerous": 0.7,
+            "custom": 0.65
+        },
+        "enabled_categories": [
+            "sexual",
+            "nudity",
+            "violence",
+            "hate",
+            "harassment",
+            "threats",
+            "spam",
+            "dangerous",
+            "custom"
+        ],
+        "hold_all_media": false,
+        "pending_stale_seconds": 600,
+        "blocked_domains": [],
+        "custom_terms": [],
+        "external_provider": "none",
+        "external_key_configured": false,
+        "video": {
+            "frame_interval": 3,
+            "max_frames": 12
+        }
+    },
+    "categories": [
+        {
+            "value": "sexual",
+            "label": "Sexual content"
+        },
+        {
+            "value": "nudity",
+            "label": "Nudity"
+        },
+        {
+            "value": "violence",
+            "label": "Violence"
+        },
+        {
+            "value": "hate",
+            "label": "Hate speech"
+        },
+        {
+            "value": "harassment",
+            "label": "Harassment"
+        },
+        {
+            "value": "threats",
+            "label": "Threats"
+        },
+        {
+            "value": "spam",
+            "label": "Spam"
+        },
+        {
+            "value": "dangerous",
+            "label": "Dangerous\/illegal"
+        },
+        {
+            "value": "custom",
+            "label": "Custom term"
+        },
+        {
+            "value": "manual_review",
+            "label": "Manual review"
+        },
+        {
+            "value": "moderation_error",
+            "label": "Moderation error"
+        }
+    ]
+}

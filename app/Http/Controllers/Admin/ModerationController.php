@@ -88,12 +88,24 @@ class ModerationController extends Controller
         return Inertia::render('Admin/Moderation/Show', [
             'title' => 'Moderation #'.$moderation->id,
             'moderation' => $this->itemPayload($moderation, $item),
-            'history' => $moderation->events->map(fn ($event) => [
+            // Show.tsx renders categories/risk_score/author/excerpt per row;
+            // a lean map here used to crash the page (undefined .length).
+            'history' => $moderation->events->map(fn (ModerationEvent $event) => [
                 'id' => $event->id,
                 'event' => $event->event,
                 'created_at' => $event->created_at?->toIso8601String(),
                 'payload' => $event->payload ?? [],
-            ]),
+                'moderation_id' => $moderation->id,
+                'moderation_status' => $moderation->status,
+                'content_type' => $moderation->moderatable_type,
+                'content_id' => $moderation->moderatable_id,
+                'author' => $item?->user
+                    ? ['name' => $item->user->name, 'username' => $item->user->username]
+                    : null,
+                'excerpt' => $this->excerpt($item),
+                'categories' => $event->payload['categories'] ?? $moderation->categories ?? [],
+                'risk_score' => (float) ($event->payload['risk_score'] ?? $moderation->risk_score),
+            ])->all(),
             'author' => $item?->user ? [
                 'id' => $item->user->id,
                 'name' => $item->user->name,

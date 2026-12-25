@@ -372,7 +372,18 @@ class ModerationA4Test extends TestCase
         $this->assertSame(['comment', 'post'], $kinds, 'a flagged post and a flagged comment must both render');
         foreach ($items as $item) {
             $this->assertArrayHasKey('excerpt', $item);
-            $this->admin('GET', '/moderation/'.$item['id'])->assertOk();
+            $this->admin('GET', '/moderation/'.$item['id'])
+                ->assertOk()
+                ->assertInertia(fn ($page) => $page
+                    ->has('moderation')
+                    ->has('history')
+                    // Show.tsx reads these fields on every event row; a lean
+                    // server map here blanked the page in production.
+                    ->has('history.0.categories')
+                    ->has('history.0.risk_score')
+                    ->has('history.0.excerpt')
+                    ->has('history.0.moderation_status')
+                    ->has('history.0.author'));
         }
     }
 
