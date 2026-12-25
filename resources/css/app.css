@@ -1,0 +1,46 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.tsx';
+
+/* Zocial design tokens (Tailwind v4 @theme -> utilities) */
+@theme {
+    --color-primary: #7c3aed;
+    --color-primary-dark: #6d28d9;
+    --color-primary-deep: #5b21b6;
+    --color-accent: #a78bfa;
+    --color-accent-soft: #ede9fe;
+    --color-surface: #f8fafc;
+    --color-ink: #1e293b;
+    --color-ink-soft: #64748b;
+    --color-line: #e5e7eb;
+
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --radius-card: 0.75rem;
+
+    --shadow-card: 0 1px 3px 0 rgb(15 23 42 / 0.08), 0 1px 2px -1px rgb(15 23 42 / 0.06);
+    --shadow-pop: 0 10px 25px -5px rgb(15 23 42 / 0.12), 0 8px 10px -6px rgb(15 23 42 / 0.08);
+
+    --animate-fade-in: fade-in 0.2s ease-out;
+    --animate-pop: pop 0.25s ease-out;
+
+    @keyframes fade-in {
+        from { opacity: 0; transform: translateY(4px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes pop {
+        0% { transform: scale(1); }
+        40% { transform: scale(1.25); }
+        100% { transform: scale(1); }
+    }
+}
+
+/* Base refinements */
+@layer base {
+    * { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
+    body { -webkit-tap-highlight-color: transparent; }
+}
