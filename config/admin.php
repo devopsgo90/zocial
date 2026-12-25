@@ -49,6 +49,9 @@ return [
         'total_quota_bytes' => 5 * 1024 * 1024 * 1024,
         'impression_dedupe_seconds' => 1800,
         'feed_every_n_posts' => 8,
+        'allowed_image_mimes' => ['image/jpeg', 'image/png', 'image/webp'],
+        'allowed_video_mimes' => ['video/mp4', 'video/webm'],
+        'allowed_video_codecs' => ['h264', 'hevc', 'vp9', 'vp8', 'av1'],
     ],
 
     // Moderation defaults (MOD-05, MOD-08, MOD-15).

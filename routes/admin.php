@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\AdvertisementController;
 use App\Http\Controllers\Admin\MetricsController;
 use App\Http\Controllers\Admin\OwnerPasswordController;
 use App\Http\Controllers\Admin\OwnerSessionController;
@@ -85,6 +86,23 @@ Route::middleware(['auth:owner', EnsureOwner::class])->group(function (): void {
     Route::post('/password/reauth', [OwnerPasswordController::class, 'confirmReauth'])->name('password.reauth.store');
     Route::get('/settings/password', [OwnerPasswordController::class, 'showChangePassword'])->name('settings.password');
     Route::post('/settings/password', [OwnerPasswordController::class, 'updatePassword'])->name('settings.password.update');
+
+    // TASK-238: advertisement CRUD. The static /ads/create route is
+    // registered before the {advertisement} wildcard routes; media is the
+    // owner-only preview stream for the edit form.
+    Route::get('/ads', [AdvertisementController::class, 'index'])->name('ads.index');
+    Route::get('/ads/create', [AdvertisementController::class, 'create'])->name('ads.create');
+    Route::post('/ads', [AdvertisementController::class, 'store'])->name('ads.store');
+    Route::get('/ads/{advertisement}/edit', [AdvertisementController::class, 'edit'])->name('ads.edit');
+    // Mutations are POST-only (audit-log convention in AuditLogTest); the UI
+    // uses plain posts, not PUT/PATCH/DELETE.
+    Route::post('/ads/{advertisement}', [AdvertisementController::class, 'update'])->name('ads.update');
+    Route::post('/ads/{advertisement}/status', [AdvertisementController::class, 'updateStatus'])
+        ->name('ads.status');
+    Route::post('/ads/{advertisement}/delete', [AdvertisementController::class, 'destroy'])
+        ->name('ads.destroy');
+    Route::get('/ads/{advertisement}/media', [AdvertisementController::class, 'media'])
+        ->name('ads.media');
 
     Route::get('/__me', fn (Request $request) => [
         'id' => $request->user()?->getAuthIdentifier(),
