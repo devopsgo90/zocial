@@ -181,7 +181,11 @@ class MediaService
      */
     public function videoPoster(string $sourceRelative, int $atSecond = 1): ?string
     {
-        $ffmpeg = trim(Process::path('ffmpeg') ?? '') ?: '/usr/bin/ffmpeg';
+        // Process::path() CONFIGURES a working directory and returns a
+        // PendingProcess — it never returns the binary path (that TypeError
+        // killed every video poster job in production). Resolve via PATH like
+        // VideoFrameSampler does, with the absolute path as fallback.
+        $ffmpeg = trim((string) @shell_exec('command -v ffmpeg')) ?: '/usr/bin/ffmpeg';
 
         if (! is_executable($ffmpeg) || ! Storage::disk('media')->exists($sourceRelative)) {
             return null;
@@ -189,10 +193,16 @@ class MediaService
 
         $poster = preg_replace('/\.[a-z0-9]+\z/i', '-poster.jpg', $sourceRelative); // ffmpeg: jpg universally supported
         $source = Storage::disk('media')->path($sourceRelative);
+        // ffmpeg writes to an ABSOLUTE path; passing the relative key would
+        // drop the poster in the CWD (or fail) and exists() would then never
+        // find it.
+        $posterPath = Storage::disk('media')->path($poster);
 
+        // Non-zero exits do NOT throw from run() — a failed extraction must
+        // stay a silent null. (ProcessResult has no ignore(); the old call
+        // meant this method could never return a poster, even pre-TypeError.)
         Process::forever()
-            ->run([$ffmpeg, '-y', '-ss', (string) $atSecond, '-i', $source, '-frames:v', '1', '-vf', 'scale=600:-2', $poster])
-            ->ignore();
+            ->run([$ffmpeg, '-y', '-ss', (string) $atSecond, '-i', $source, '-frames:v', '1', '-vf', 'scale=600:-2', $posterPath]);
 
         return Storage::disk('media')->exists($poster) ? $poster : null;
     }

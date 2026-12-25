@@ -2,12 +2,15 @@
 
 namespace Tests\Feature;
 
-use App\Models\Like;
+use App\Jobs\GenerateMediaVariants;
+use App\Models\Friendship;
 use App\Models\Post;
-use App\Models\Share;
 use App\Models\User;
+use App\Services\FeedService;
+use App\Services\MediaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -24,7 +27,7 @@ class PostManagementTest extends TestCase
     {
         $me = $this->verifiedUser();
         $friend = User::factory()->create();
-        \App\Models\Friendship::create([
+        Friendship::create([
             'sender_id' => $me->id, 'receiver_id' => $friend->id,
             'status' => 'accepted', 'accepted_at' => now(),
         ]);
@@ -71,7 +74,7 @@ class PostManagementTest extends TestCase
         Storage::fake('media');
         $me = $this->verifiedUser();
 
-        \Illuminate\Support\Facades\Queue::fake();
+        Queue::fake();
 
         $this->actingAs($me)->post('/posts', [
             'content' => 'pics',
@@ -83,7 +86,7 @@ class PostManagementTest extends TestCase
         $this->assertSame('photo', $post->type);
         $this->assertSame(2, $post->media()->count());
         Storage::disk('media')->assertExists($post->media[0]->file_path);
-        \Illuminate\Support\Facades\Queue::assertPushed(\App\Jobs\GenerateMediaVariants::class, 2);
+        Queue::assertPushed(GenerateMediaVariants::class, 2);
     }
 
     public function test_oversized_and_bad_type_uploads_rejected(): void
@@ -144,7 +147,7 @@ class PostManagementTest extends TestCase
     {
         $me = $this->verifiedUser();
         $friend = User::factory()->create();
-        \App\Models\Friendship::create([
+        Friendship::create([
             'sender_id' => $friend->id, 'receiver_id' => $me->id,
             'status' => 'accepted', 'accepted_at' => now(),
         ]);
@@ -180,7 +183,6 @@ class PostManagementTest extends TestCase
         $this->assertSame($original->id, $first['shared_post']['id'] ?? null);
     }
 
-
     public function test_strangers_cannot_edit_or_delete_others_posts(): void
     {
         $author = User::factory()->create();
@@ -197,7 +199,7 @@ class PostManagementTest extends TestCase
     {
         $me = $this->verifiedUser();
         $friend = User::factory()->create();
-        \App\Models\Friendship::create([
+        Friendship::create([
             'sender_id' => $me->id, 'receiver_id' => $friend->id,
             'status' => 'accepted', 'accepted_at' => now(),
         ]);
@@ -242,7 +244,7 @@ class PostManagementTest extends TestCase
         $this->actingAs($me)->get('/feed')->assertOk()
             ->assertInertia(fn ($page) => $page->has('posts.data', 10)->whereNotNull('posts.next_cursor'));
 
-        $page1 = app(\App\Services\FeedService::class)->forUser($me);
+        $page1 = app(FeedService::class)->forUser($me);
         $cursor = $page1->nextCursor()?->encode();
         static::assertNotNull($cursor);
 
@@ -290,5 +292,47 @@ class PostManagementTest extends TestCase
                 ->where('post.author.username', $author->username)
                 ->missing('post.data')
                 ->has('comments.data'));
+    }
+
+    /**
+     * Regression: MediaService::videoPoster() used Process::path('ffmpeg')
+     * as if it returned the binary location, but it returns a PendingProcess
+     * — so trim() threw a TypeError and EVERY video poster job failed
+     * (found live in production's failed_jobs, never caught because the
+     * existing tests only assert the job is dispatched, never run it).
+     */
+    public function test_video_poster_job_runs_without_type_error(): void
+    {
+        Storage::fake('media');
+        Storage::disk('media')->put('videos/clip.mp4', 'not-a-real-video');
+
+        $poster = (new MediaService)->videoPoster('videos/clip.mp4');
+
+        // The payload is unreadable, so ffmpeg yields nothing; the contract is
+        // "null, never throw" — an unusable source must not kill the worker.
+        $this->assertNull($poster);
+        Storage::disk('media')->assertMissing('videos/clip-poster.jpg');
+    }
+
+    public function test_video_poster_extracts_a_frame_from_a_real_video(): void
+    {
+        $ffmpeg = trim((string) @shell_exec('command -v ffmpeg')) ?: '/usr/bin/ffmpeg';
+        if (! is_executable($ffmpeg)) {
+            $this->markTestSkipped('ffmpeg is not available on this host.');
+        }
+
+        Storage::fake('media');
+        Storage::disk('media')->makeDirectory('videos');
+        $sample = Storage::disk('media')->path('videos/real.mp4');
+        // 1-second generated clip; exit code is irrelevant, the file check below asserts.
+        exec(escapeshellarg($ffmpeg).' -y -f lavfi -i testsrc=duration=2:size=320x240:rate=10 -pix_fmt yuv420p '.escapeshellarg($sample).' 2>/dev/null');
+        if (! is_file($sample)) {
+            $this->markTestSkipped('ffmpeg could not generate a test clip.');
+        }
+
+        $poster = (new MediaService)->videoPoster('videos/real.mp4');
+
+        $this->assertSame('videos/real-poster.jpg', $poster);
+        Storage::disk('media')->assertExists('videos/real-poster.jpg');
     }
 }
