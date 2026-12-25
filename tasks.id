@@ -2200,7 +2200,7 @@ PHASE A5: ADMIN PORTAL — ADVERTISEMENT MANAGEMENT BACKEND
                 owner-only media route; inactive ads previewable by the owner
                 only
 
-- [ ] TASK-240: Ad serving service
+- [x] TASK-240: Ad serving service
       Phase: A5 — Advertisement Backend
       Priority: P0
       Dependencies: TASK-236

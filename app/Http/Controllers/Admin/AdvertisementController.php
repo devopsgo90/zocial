@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\AdvertisementRequest;
 use App\Models\Advertisement;
+use App\Services\AdDeliveryService;
 use App\Services\AdMediaService;
 use App\Services\AuditLogger;
 use Illuminate\Database\Eloquent\Builder;
@@ -104,6 +105,8 @@ class AdvertisementController extends Controller
             'state' => $ad->state->value,
         ]);
 
+        app(AdDeliveryService::class)->flush();
+
         return redirect()->route('admin.ads.edit', $ad)->with('success', 'Advertisement created.');
     }
 
@@ -142,6 +145,8 @@ class AdvertisementController extends Controller
             'is_active' => $request->boolean('is_active'),
         ]);
 
+        app(AdDeliveryService::class)->flush();
+
         return back()->with('success', 'Advertisement updated.');
     }
 
@@ -161,6 +166,8 @@ class AdvertisementController extends Controller
             'media_path' => $path,
         ]);
 
+        app(AdDeliveryService::class)->flush();
+
         return redirect()->route('admin.ads.index')->with('success', 'Advertisement deleted.');
     }
 
@@ -174,6 +181,8 @@ class AdvertisementController extends Controller
         AuditLogger::record('ads.status', auth('owner')->user(), Advertisement::class, $advertisement->id, [
             'is_active' => $isActive,
         ]);
+
+        app(AdDeliveryService::class)->flush();
 
         return back()->with('success', $isActive ? 'Advertisement activated.' : 'Advertisement deactivated.');
     }
