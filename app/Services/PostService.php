@@ -13,7 +13,10 @@ use Illuminate\Support\Facades\DB;
  */
 class PostService
 {
-    public function __construct(private readonly MediaService $media) {}
+    public function __construct(
+        private readonly MediaService $media,
+        private readonly ModerationService $moderation,
+    ) {}
 
     /**
      * @param  array{content?: ?string, visibility: string, group_id?: ?int, user_id: int}  $attributes
@@ -57,6 +60,10 @@ class PostService
         }
 
         StatsCache::forget($attributes['user_id']); // TASK-155
+
+        // TASK-229: text-only posts are decided in-request; media posts go to
+        // the queue and stay pending until the worker finishes.
+        $this->moderation->submit($post);
 
         return $post;
     }

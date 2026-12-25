@@ -32,6 +32,19 @@ class CommentResource extends JsonResource
             'likes_count' => $c->likes_count,
             'liked_by_me' => $likedByMe,
             'is_own' => (bool) ($user && $user->id === $c->user_id),
+            'moderation' => ($user && $user->id === $c->user_id)
+                ? [
+                    'status' => $c->relationLoaded('moderation') && $c->moderation !== null
+                        ? $c->moderation->status
+                        : $c->moderation_status,
+                    'categories' => $c->relationLoaded('moderation') && $c->moderation !== null
+                        ? ($c->moderation->categories ?? [])
+                        : [],
+                    'risk_score' => $c->relationLoaded('moderation') && $c->moderation !== null
+                        ? (float) $c->moderation->risk_score
+                        : 0.0,
+                ]
+                : null,
             'created_at' => $c->created_at?->toIso8601String(),
             'edited_at' => $c->edited_at?->toIso8601String(),
             'replies' => self::collection($replies),

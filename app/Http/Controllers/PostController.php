@@ -8,6 +8,7 @@ use App\Http\Resources\CommentResource;
 use App\Http\Resources\PostResource;
 use App\Models\Post;
 use App\Services\FeedService;
+use App\Services\ModerationService;
 use App\Services\PostService;
 use App\Services\StatsCache;
 use App\Services\TrendingService;
@@ -67,7 +68,7 @@ class PostController extends Controller
 
         // Root comments + their replies (max 2 displayed levels), oldest first.
         $comments = $post->rootComments()
-            ->with(['user', 'replies.user', 'replies.likes', 'likes'])
+            ->with(['user', 'replies.user', 'replies.likes', 'likes', 'moderation'])
             ->orderBy('created_at')
             ->paginate(10)
             ->withQueryString();
@@ -102,6 +103,10 @@ class PostController extends Controller
             'visibility' => $data['visibility'],
             'edited_at' => now(),
         ])->save();
+
+        // TASK-229: an edit re-submits; the post is pending until the new
+        // content passes (or the owner reviews it).
+        app(ModerationService::class)->resubmit($post);
 
         return back()->with('success', 'Post updated.');
     }

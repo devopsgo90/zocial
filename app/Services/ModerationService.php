@@ -1,0 +1,477 @@
+<?php
+
+namespace App\Services;
+
+use App\Jobs\ModerateContent;
+use App\Models\Comment;
+use App\Models\ContentModeration;
+use App\Models\ModerationEvent;
+use App\Models\Post;
+use App\Notifications\ModerationStatus;
+use App\Services\Moderation\Category;
+use App\Services\Moderation\ModerationDecision;
+use App\Services\Moderation\ModerationInput;
+use App\Services\Moderation\ModerationPipeline;
+use App\Services\Moderation\ModerationResult;
+use App\Services\Moderation\ModerationSettings;
+use Illuminate\Support\Facades\DB;
+use Throwable;
+
+/**
+ * Single submission/decision funnel for posts, group posts, shares and comments.
+ *
+ * Lifecycle:
+ *  - submit(): new content. Text-only is decided in-request (safe text goes
+ *    live immediately, hits/errors are flagged for the owner). Content with
+ *    media is queued (ModerateContent) because image/video work must not
+ *    block the request.
+ *  - resubmit(): an edit. Always back to pending, then inline or queued.
+ *  - processMedia(): the job body. Idempotent; never overrides an owner
+ *    decision and never approves when a provider throws.
+ *  - review(): owner decision from the moderation console (applies to
+ *    approved/rejected/removed only, never pending).
+ *  - flagStale(): fail-closed sweep for items the queue never reached.
+ */
+class ModerationService
+{
+    public function __construct(
+        private readonly ModerationPipeline $pipeline,
+        private readonly ContentCounter $counter,
+    ) {}
+
+    public function submit(Post|Comment $item): void
+    {
+        $this->prepare($item, reset: false);
+
+        if ($this->hasMedia($item)) {
+            $this->dispatch($item);
+
+            return;
+        }
+
+        // Immediate text-only decision; an immediate approval does not notify
+        // (the author is looking at the post it just appeared on).
+        $this->decide($item, notifyApproval: false);
+    }
+
+    public function resubmit(Post|Comment $item): void
+    {
+        $this->prepare($item, reset: true);
+
+        if ($item instanceof Comment) {
+            // Removed from the visible count while pending.
+            $this->counter->recalculateComments($item->post);
+        }
+
+        if ($this->hasMedia($item)) {
+            $this->dispatch($item);
+
+            return;
+        }
+
+        $this->decide($item, notifyApproval: true);
+    }
+
+    public function processMedia(string $type, int $id): void
+    {
+        $item = $this->find($type, $id);
+
+        if ($item === null) {
+            return;
+        }
+
+        try {
+            $mod = $item->moderation;
+
+            if ($mod === null || $mod->status !== ContentModeration::STATUS_PENDING) {
+                return; // already decided (owner or another worker)
+            }
+
+            $this->decide($item, notifyApproval: true);
+        } catch (Throwable $e) {
+            $this->flagError($item, $e->getMessage());
+        }
+    }
+
+    /**
+     * Owner decision. Only terminal statuses are accepted; pending items must
+     * go through analysis (or the sweep) first.
+     */
+    public function review(Post|Comment $item, string $status, ?string $note): void
+    {
+        if (! in_array($status, [
+            ContentModeration::STATUS_APPROVED,
+            ContentModeration::STATUS_REJECTED,
+            ContentModeration::STATUS_REMOVED,
+        ], true)) {
+            throw new \InvalidArgumentException('Only approved, rejected or removed can be set by an owner.');
+        }
+
+        $mod = $item->moderation;
+
+        if ($mod === null) {
+            $mod = ContentModeration::create([
+                'moderatable_type' => $item->getMorphClass(),
+                'moderatable_id' => $item->getKey(),
+                'status' => ContentModeration::STATUS_PENDING,
+                'categories' => [],
+                'risk_score' => 0.0,
+                'decided_by_owner' => false,
+            ]);
+        }
+
+        $event = match ($status) {
+            ContentModeration::STATUS_APPROVED => ModerationEvent::EVENT_APPROVED,
+            ContentModeration::STATUS_REJECTED => ModerationEvent::EVENT_REJECTED,
+            default => ModerationEvent::EVENT_REMOVED,
+        };
+
+        DB::transaction(function () use ($item, $mod, $status, $note, $event) {
+            $item->forceFill(['moderation_status' => $status])->save();
+
+            $mod->fill([
+                'status' => $status,
+                'decided_by_owner' => true,
+                'decision_note' => $note,
+            ])->save();
+
+            $mod->events()->create([
+                'event' => $event,
+                'payload' => ['note' => $note],
+            ]);
+
+            if ($item instanceof Comment) {
+                $this->counter->recalculateComments($item->post);
+            }
+        });
+
+        $message = match ($status) {
+            ContentModeration::STATUS_APPROVED => 'Your content was approved.',
+            ContentModeration::STATUS_REJECTED => 'Your content was rejected.',
+            default => 'Your content was removed.',
+        };
+
+        Notifier::to($item->user, new ModerationStatus($item, $status, $message));
+    }
+
+    /**
+     * Flag anything still pending longer than the configured window. Called
+     * by the scheduled sweep so a stopped queue cannot leave content invisible
+     * forever (fail closed).
+     */
+    public function flagStale(): int
+    {
+        $settings = ModerationSettings::load();
+        $cutoff = now()->seconds($settings->pendingStaleSeconds);
+        $flagged = 0;
+
+        $pending = ContentModeration::query()
+            ->where('status', ContentModeration::STATUS_PENDING)
+            ->where('created_at', '<', $cutoff)
+            ->limit(200)
+            ->get();
+
+        foreach ($pending as $mod) {
+            $item = $mod->moderatable;
+
+            if ($item === null) {
+                continue;
+            }
+
+            $decided = DB::transaction(function () use ($item, $mod, $settings) {
+                if ($item->moderation_status !== ContentModeration::STATUS_PENDING) {
+                    return false;
+                }
+
+                $decision = ModerationDecision::flag(
+                    [Category::ManualReview->value],
+                    1.0,
+                    'Pending longer than '.$settings->pendingStaleSeconds.' seconds',
+                );
+
+                $this->apply(
+                    item: $item,
+                    moderation: $mod->fresh(),
+                    decision: $decision,
+                    result: new ModerationResult([], 'sweep'),
+                    previousStatus: ContentModeration::STATUS_PENDING,
+                    notify: false,
+                );
+
+                return true;
+            });
+
+            if ($decided) {
+                $flagged++;
+            }
+        }
+
+        return $flagged;
+    }
+
+    private function decide(Post|Comment $item, bool $notifyApproval): void
+    {
+        try {
+            $input = $this->inputFor($item);
+            $settings = ModerationSettings::load();
+            $result = $this->pipeline->analyze($input, $settings);
+            $decision = $this->pipeline->decide($result, $settings, $input);
+        } catch (Throwable $e) {
+            // Fail closed: a provider blow-up must never publish.
+            $this->flagError($item, $e->getMessage());
+
+            return;
+        }
+
+        $this->apply(
+            item: $item,
+            moderation: $item->moderation,
+            decision: $decision,
+            result: $result,
+            previousStatus: $item->moderation?->status,
+            notify: $notifyApproval && $decision->status === ContentModeration::STATUS_APPROVED,
+        );
+    }
+
+    private function apply(
+        Post|Comment $item,
+        ?ContentModeration $moderation,
+        ModerationDecision $decision,
+        ModerationResult $result,
+        ?string $previousStatus,
+        bool $notify,
+    ): void {
+        $event = match (true) {
+            $decision->status === ContentModeration::STATUS_APPROVED => ModerationEvent::EVENT_AUTO_SAFE,
+            in_array(Category::ModerationError->value, $decision->categories, true) => ModerationEvent::EVENT_ERROR,
+            default => ModerationEvent::EVENT_AUTO_FLAGGED,
+        };
+
+        DB::transaction(function () use ($item, $moderation, $decision, $result, $event, $previousStatus) {
+            $item->forceFill(['moderation_status' => $decision->status])->save();
+
+            $mod = $moderation ?? ContentModeration::create([
+                'moderatable_type' => $item->getMorphClass(),
+                'moderatable_id' => $item->getKey(),
+                'status' => ContentModeration::STATUS_PENDING,
+                'categories' => [],
+                'risk_score' => 0.0,
+                'decided_by_owner' => false,
+            ]);
+
+            $mod->fill([
+                'status' => $decision->status,
+                'categories' => $decision->categories,
+                'risk_score' => round($decision->riskScore, 3),
+                'provider' => $result->provider,
+                'decided_by_owner' => false,
+                'decision_note' => $decision->reason,
+            ])->save();
+
+            $mod->events()->create([
+                'event' => $event,
+                'payload' => [
+                    'previous_status' => $previousStatus,
+                    'categories' => $decision->categories,
+                    'risk_score' => $decision->riskScore,
+                    'provider' => $result->provider,
+                    'reason' => $decision->reason,
+                ],
+            ]);
+
+            if ($item instanceof Comment) {
+                $this->counter->recalculateComments($item->post);
+            }
+        });
+
+        if ($notify || $decision->status !== ContentModeration::STATUS_APPROVED) {
+            $this->notifyAuthor($item, $decision);
+        }
+    }
+
+    private function flagError(Post|Comment $item, string $message): void
+    {
+        $mod = $item->moderation;
+
+        if ($mod === null || $mod->status !== ContentModeration::STATUS_PENDING) {
+            return;
+        }
+
+        $this->apply(
+            item: $item,
+            moderation: $mod,
+            decision: ModerationDecision::flag(
+                [Category::ModerationError->value],
+                1.0,
+                'Moderation failed: '.$message,
+            ),
+            result: new ModerationResult([], 'error', true, $message),
+            previousStatus: $mod->status,
+            notify: true,
+        );
+    }
+
+    private function prepare(Post|Comment $item, bool $reset): void
+    {
+        $mod = $item->moderation;
+
+        if ($mod === null) {
+            $mod = ContentModeration::create([
+                'moderatable_type' => $item->getMorphClass(),
+                'moderatable_id' => $item->getKey(),
+                'status' => ContentModeration::STATUS_PENDING,
+                'categories' => [],
+                'risk_score' => 0.0,
+                'decided_by_owner' => false,
+            ]);
+
+            $mod->events()->create([
+                'event' => ModerationEvent::EVENT_SUBMITTED,
+                'payload' => [
+                    'content_type' => $item->getMorphClass(),
+                    'content_id' => $item->getKey(),
+                    'resubmit' => false,
+                ],
+            ]);
+        } elseif ($reset) {
+            $mod->update([
+                'status' => ContentModeration::STATUS_PENDING,
+                'categories' => [],
+                'risk_score' => 0.0,
+                'provider' => null,
+                'decided_by_owner' => false,
+                'decision_note' => null,
+            ]);
+
+            $mod->events()->create([
+                'event' => ModerationEvent::EVENT_SUBMITTED,
+                'payload' => [
+                    'content_type' => $item->getMorphClass(),
+                    'content_id' => $item->getKey(),
+                    'resubmit' => true,
+                ],
+            ]);
+        }
+
+        $item->forceFill(['moderation_status' => ContentModeration::STATUS_PENDING])->save();
+        $item->setRelation('moderation', $mod);
+    }
+
+    private function dispatch(Post|Comment $item): void
+    {
+        ModerateContent::dispatch($item instanceof Post ? 'post' : 'comment', $item->getKey());
+    }
+
+    private function find(string $type, int $id): Post|Comment|null
+    {
+        $model = match ($type) {
+            'post' => Post::class,
+            'comment' => Comment::class,
+            default => null,
+        };
+
+        return $model === null ? null : $model::find($id);
+    }
+
+    private function hasMedia(Post|Comment $item): bool
+    {
+        return $item instanceof Post && $item->media()->exists();
+    }
+
+    private function inputFor(Post|Comment $item): ModerationInput
+    {
+        $text = $item instanceof Post ? (string) $item->content : (string) $item->body;
+        $media = [];
+
+        if ($item instanceof Post) {
+            foreach ($item->media()->get() as $medium) {
+                if ($medium->file_path === null || $medium->file_path === '') {
+                    continue;
+                }
+
+                $media[] = [
+                    'path' => $medium->file_path,
+                    'type' => $medium->file_type === 'video' ? 'video' : 'image',
+                ];
+            }
+        }
+
+        $urls = $this->extractUrls($text);
+        $mentions = preg_match_all('/@\w{2,}/u', $text) ?: 0;
+
+        return new ModerationInput(
+            text: $text,
+            media: $media,
+            urls: $urls,
+            linkCount: count($urls),
+            mentionCount: $mentions,
+            isDuplicate: $this->isDuplicate($item, $text),
+        );
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function extractUrls(string $text): array
+    {
+        $text = trim($text);
+
+        if ($text === '') {
+            return [];
+        }
+
+        preg_match_all('/\bhttps?:\/\/[^\s<>"\)]+/i', $text, $matches);
+        $urls = array_map(
+            fn (string $url): string => rtrim($url, '.,;:!?)'),
+            $matches[0] ?? [],
+        );
+
+        if ($urls === []) {
+            // Bare domains (bit.ly/xx, example.com/path) without a scheme.
+            preg_match_all(
+                '/\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|net|org|co\.id|id|info|xyz|link|click|gg|io|ly)\b(?:\/[^\s<>"]*)?/i',
+                $text,
+                $bare,
+            );
+            $urls = $bare[0] ?? [];
+        }
+
+        return array_values(array_unique($urls));
+    }
+
+    private function isDuplicate(Post|Comment $item, string $text): bool
+    {
+        $normalized = mb_strtolower(trim(preg_replace('/\s+/u', ' ', $text) ?? ''));
+
+        if ($normalized === '') {
+            return false;
+        }
+
+        $column = $item instanceof Post ? 'content' : 'body';
+
+        return $item::withoutGlobalScope(Post::GLOBAL_SCOPE)
+            ->where('user_id', $item->user_id)
+            ->where('id', '!=', $item->getKey())
+            ->where('created_at', '>=', now()->subMinutes(10))
+            ->where($column, $text)
+            ->exists();
+    }
+
+    private function notifyAuthor(Post|Comment $item, ModerationDecision $decision): void
+    {
+        $user = $item->user;
+
+        if ($user === null) {
+            return;
+        }
+
+        $message = match ($decision->status) {
+            ContentModeration::STATUS_APPROVED => 'Your content was approved.',
+            ContentModeration::STATUS_REJECTED => 'Your content was rejected.',
+            ContentModeration::STATUS_REMOVED => 'Your content was removed.',
+            default => 'Your content was flagged for review. The owner will take a look.',
+        };
+
+        Notifier::to($user, new ModerationStatus($item, $decision->status, $message));
+    }
+}

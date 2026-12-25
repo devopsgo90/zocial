@@ -6,6 +6,15 @@ use App\Http\Middleware\EnsureOwner;
 use App\Models\Conversation;
 use App\Models\OwnerAccount;
 use App\Policies\MessagePolicy;
+use App\Services\Moderation\ExternalProvider;
+use App\Services\Moderation\ImageProvider;
+use App\Services\Moderation\LinkAnalyzer;
+use App\Services\Moderation\LocalTextProvider;
+use App\Services\Moderation\ModerationPipeline;
+use App\Services\Moderation\SpamAnalyzer;
+use App\Services\Moderation\TextAnalyzer;
+use App\Services\Moderation\VideoFrameSampler;
+use App\Services\Moderation\VideoProvider;
 use Illuminate\Cache\Events\CacheHit;
 use Illuminate\Cache\Events\CacheMissed;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -23,7 +32,20 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        // TASK-224/226/228: the moderation pipeline is a singleton so the
+        // queue and the request path share one provider set. Settings are
+        // read per analysis, so owner edits apply without a restart.
+        $this->app->singleton(ModerationPipeline::class, function (): ModerationPipeline {
+            $text = new LocalTextProvider(new TextAnalyzer, new LinkAnalyzer, new SpamAnalyzer);
+            $image = new ImageProvider;
+
+            return new ModerationPipeline([
+                $text,
+                $image,
+                new VideoProvider($image, VideoFrameSampler::make()),
+                new ExternalProvider,
+            ]);
+        });
     }
 
     public function boot(): void

@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Models\Post;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -35,6 +36,9 @@ class PostResource extends JsonResource
             'updated_at' => $post->updated_at?->toIso8601String(),
             'edited_at' => $post->edited_at?->toIso8601String(),
             'is_own' => $user && $user->id === $post->user_id,
+            'moderation' => ($user && $user->id === $post->user_id)
+                ? $this->moderationPayload($post)
+                : null,
             'media' => PostMediumResource::collection(
                 $post->loadMissing('media')->media
             ),
@@ -44,8 +48,52 @@ class PostResource extends JsonResource
                 'slug' => $post->group?->slug,
             ] : null,
             'shared_post' => $post->shared_post_id
-                ? new self($post->loadMissing('sharedPost.user')->sharedPost)
+                ? $this->sharedPost($post, $user, $request)
                 : null,
+        ];
+    }
+
+    /**
+     * A repost embeds the original, but a hidden (pending/flagged/rejected)
+     * shared post must not leak through the wrapper. Return null instead of
+     * throwing or rendering content the viewer may not see.
+     */
+    private function sharedPost(Post $post, ?User $user, Request $request): ?array
+    {
+        $shared = Post::withoutGlobalScope(Post::GLOBAL_SCOPE)
+            ->with('user')
+            ->find($post->shared_post_id);
+
+        if ($shared === null
+            || $shared->moderation_status !== Post::MODERATION_APPROVED
+            || ! $shared->isVisibleTo($user)) {
+            return null;
+        }
+
+        return (new self($shared))->resolve($request);
+    }
+
+    /**
+     * Moderation is author-only in the payload: other viewers must not learn
+     * that a post exists under a pending/flagged status. The item is hidden
+     * from them anyway; the author gets the badge and the reason to act on.
+     *
+     * @return array<string, mixed>
+     */
+    private function moderationPayload(Post $post): array
+    {
+        $mod = $post->relationLoaded('moderation')
+            ? $post->moderation
+            : $post->moderation()->first();
+
+        if ($mod === null) {
+            return ['status' => $post->moderation_status, 'categories' => [], 'risk_score' => 0];
+        }
+
+        return [
+            'status' => $mod->status,
+            'categories' => $mod->categories ?? [],
+            'risk_score' => (float) $mod->risk_score,
         ];
     }
 }

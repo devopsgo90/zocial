@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\ModeratedContent;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -9,12 +10,23 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\Relations\MorphOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable(['user_id', 'group_id', 'type', 'content', 'visibility', 'edited_at', 'shared_post_id'])]
 class Post extends Model
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory, ModeratedContent, SoftDeletes;
+
+    public const MODERATION_PENDING = 'pending';
+
+    public const MODERATION_APPROVED = 'approved';
+
+    public const MODERATION_FLAGGED = 'flagged';
+
+    public const MODERATION_REJECTED = 'rejected';
+
+    public const MODERATION_REMOVED = 'removed';
 
     public const VISIBILITY_PUBLIC = 'public';
 
@@ -70,6 +82,11 @@ class Post extends Model
     public function shares(): HasMany
     {
         return $this->hasMany(Share::class);
+    }
+
+    public function moderation(): MorphOne
+    {
+        return $this->morphOne(ContentModeration::class, 'moderatable');
     }
 
     /** Single visibility gate — every read path must use this. */

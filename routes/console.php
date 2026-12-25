@@ -36,3 +36,6 @@ Schedule::command('queue:prune-failed --hours=336')->weekly()->sundays()->withou
 Schedule::command('zocial:metrics:sample')->everyMinute()->withoutOverlapping();
 Schedule::command('zocial:metrics:rollup')->hourly()->withoutOverlapping();
 
+// TASK-229: fail-closed sweep for media moderation the queue never reached.
+Schedule::command('zocial:moderation:sweep')->everyMinute()->withoutOverlapping();
+

@@ -76,6 +76,13 @@ export interface MediaItem {
     variants?: Record<string, string>;
 }
 
+/** TASK-230: author-only moderation verdict embedded by Post/CommentResource. */
+export interface ModerationInfo {
+    status: 'pending' | 'approved' | 'flagged' | 'rejected' | 'removed';
+    categories: string[];
+    risk_score: number;
+}
+
 export interface Post {
     id: number;
     author: AuthUser;
@@ -93,6 +100,8 @@ export interface Post {
     media: MediaItem[];
     group?: { id: number; name: string; slug: string } | null;
     shared_post?: Post | null;
+    /** Author-only; null for every other viewer (TASK-230). */
+    moderation?: ModerationInfo | null;
 }
 
 export interface PostsPage {
@@ -113,6 +122,8 @@ export interface Comment {
     created_at: string;
     edited_at: string | null;
     replies?: Comment[];
+    /** Author-only; null for every other viewer (TASK-230). */
+    moderation?: ModerationInfo | null;
 }
 
 export interface CommentsPage {

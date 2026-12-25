@@ -8,6 +8,8 @@ use App\Models\Comment;
 use App\Models\Post;
 use App\Notifications\CommentReplied;
 use App\Notifications\PostCommented;
+use App\Services\ContentCounter;
+use App\Services\ModerationService;
 use App\Services\Notifier;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
@@ -40,20 +42,33 @@ class CommentController extends Controller
                 'parent_id' => $parent?->id,
                 'body' => trim($data['body']),
             ]);
-            $post->increment('comments_count');
+
+            // TASK-229: comments enter pending. The counter is recalculated
+            // from approved rows only, so a pending comment is never counted.
+            $comment->forceFill(['moderation_status' => Comment::MODERATION_PENDING])->save();
 
             return $comment;
         });
 
-        // Notify: post author on root comments, parent author on replies.
-        if ($parent && $parent->user_id !== $me->id) {
-            Notifier::to($parent->user, new CommentReplied($me, $comment, $parent));
-        }
-        if (! $parent && $post->user_id !== $me->id) {
-            Notifier::to($post->user, new PostCommented($me, $comment));
+        app(ModerationService::class)->submit($comment);
+
+        if ($comment->moderation_status === Comment::MODERATION_APPROVED) {
+            app(ContentCounter::class)->recalculateComments($post);
+
+            // Notify the post author only once the comment is actually visible.
+            if ($post->user_id !== $me->id) {
+                Notifier::to($post->user, new PostCommented($me, $comment));
+            }
+
+            // Reply notifications also wait for publication (TASK-229).
+            if ($parent && $parent->user_id !== $me->id) {
+                Notifier::to($parent->user, new CommentReplied($me, $comment, $parent));
+            }
+
+            return back()->with('success', 'Comment posted.');
         }
 
-        return back()->with('success', 'Comment posted.');
+        return back()->with('success', 'Comment submitted for review.');
     }
 
     /** TASK-116: edit own comment. */
@@ -62,6 +77,10 @@ class CommentController extends Controller
         $this->authorize('update', $comment);
 
         $comment->forceFill(['body' => $request->validated('body'), 'edited_at' => now()])->save();
+
+        // TASK-229: edits re-submit and can make the comment invisible to
+        // everyone but its author until the new content is reviewed.
+        app(ModerationService::class)->resubmit($comment);
 
         return back()->with('success', 'Comment updated.');
     }

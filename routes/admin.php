@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Admin\AdvertisementController;
 use App\Http\Controllers\Admin\MetricsController;
+use App\Http\Controllers\Admin\ModerationController;
+use App\Http\Controllers\Admin\ModerationMediaController;
+use App\Http\Controllers\Admin\ModerationSettingsController;
 use App\Http\Controllers\Admin\OwnerPasswordController;
 use App\Http\Controllers\Admin\OwnerSessionController;
 use App\Http\Controllers\Admin\TwoFactorController;
@@ -86,6 +89,27 @@ Route::middleware(['auth:owner', EnsureOwner::class])->group(function (): void {
     Route::post('/password/reauth', [OwnerPasswordController::class, 'confirmReauth'])->name('password.reauth.store');
     Route::get('/settings/password', [OwnerPasswordController::class, 'showChangePassword'])->name('settings.password');
     Route::post('/settings/password', [OwnerPasswordController::class, 'updatePassword'])->name('settings.password.update');
+
+    // TASK-231/232/233: moderation console. Static routes are registered
+    // before the {moderation} wildcard so "history"/"settings" are never
+    // treated as record IDs.
+    Route::get('/moderation', [ModerationController::class, 'index'])->name('moderation.index');
+    Route::get('/moderation/history', [ModerationController::class, 'history'])->name('moderation.history');
+    Route::get('/moderation/settings', [ModerationSettingsController::class, 'index'])->name('moderation.settings');
+    Route::post('/moderation/settings', [ModerationSettingsController::class, 'update'])
+        ->name('moderation.settings.update');
+
+    Route::get('/moderation/{moderation}', [ModerationController::class, 'show'])->name('moderation.show');
+    Route::post('/moderation/{moderation}/approve', [ModerationController::class, 'approve'])
+        ->name('moderation.approve');
+    Route::post('/moderation/{moderation}/reject', [ModerationController::class, 'reject'])
+        ->name('moderation.reject');
+    Route::post('/moderation/{moderation}/remove', [ModerationController::class, 'remove'])
+        ->name('moderation.remove');
+
+    // Owner-only preview of private media for flagged content.
+    Route::get('/moderation/media/{medium}', [ModerationMediaController::class, 'show'])
+        ->name('moderation.media');
 
     // TASK-238: advertisement CRUD. The static /ads/create route is
     // registered before the {advertisement} wildcard routes; media is the

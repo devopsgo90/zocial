@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Group;
+use App\Models\Post;
 use App\Models\PostMedium;
 use App\Services\MediaService;
 use Illuminate\Http\Request;
@@ -14,8 +15,15 @@ class MediaController extends Controller
     public function __construct(private readonly MediaService $media) {}
 
     /**
-     * Stream a private media file. Authentication required; visibility rules
-     * per file type are enforced here (post/group media checks DB access).
+     * Stream a private media file. Authentication is not assumed: the route
+     * serves public media to guests, so $user may be null.
+     *
+     * TASK-223 fixes the F2 authorization hole: the original query built
+     * `file_path = ? OR thumbnail_path = ? AND EXISTS visible post`, so the
+     * visibility check only applied to thumbnails. Every path — original,
+     * thumbnail or width variant — now resolves to its PostMedium row and is
+     * gated on the post being visible to the caller AND published (or the
+     * caller being the author, who needs review access to their own media).
      */
     public function show(Request $request, string $path): StreamedResponse
     {
@@ -24,22 +32,40 @@ class MediaController extends Controller
         abort_unless($this->media->isServable($path), 404);
         abort_unless(Storage::disk('media')->exists($path), 404);
 
-        // Posts media: only viewers allowed to see the post can see its files.
-        if (str_starts_with($path, 'posts/') || str_starts_with($path, 'groups/')) {
-            $ownedByVisiblePost = PostMedium::query()
-                ->where('file_path', $path)
-                ->orWhere('thumbnail_path', $path)
-                ->whereHas('post', fn ($q) => $q->visibleTo($request->user()))
+        $user = $request->user();
+
+        if (str_starts_with($path, 'posts/')) {
+            $medium = $this->mediumFor($path);
+            abort_if($medium === null, 404);
+
+            // The Post global scope hides flagged/removed posts from non-authors;
+            // load it unfiltered so the gate below can return a clean 404 instead
+            // of a null-property 500 (TASK-223).
+            $post = Post::withoutGlobalScope(Post::GLOBAL_SCOPE)->find($medium->post_id);
+            abort_if($post === null, 404);
+
+            $isAuthor = $user !== null && $post->user_id === $user->id;
+
+            // Fail closed: only approved posts are public; authors can always
+            // fetch their own pending media while it is under review.
+            abort_unless($isAuthor || $post->moderation_status === Post::MODERATION_APPROVED, 404);
+            abort_unless($post->isVisibleTo($user), 404);
+        } elseif (str_starts_with($path, 'groups/')) {
+            // Group covers/avatars are not post media. Their availability
+            // follows the existing rule (artwork attached to a group), while
+            // group membership is enforced by the group page itself.
+            $isGroupArt = Group::query()
+                ->where('cover_photo_path', $path)
+                ->orWhere('avatar_path', $path)
                 ->exists();
 
-            $isGroupCover = str_starts_with($path, 'groups/')
-                && Group::where('cover_photo_path', $path)->orWhere('avatar_path', $path)->exists();
-
-            abort_unless($ownedByVisiblePost || $isGroupCover, 404);
+            abort_unless($isGroupArt, 404);
+        } else {
+            abort(404);
         }
 
         $disk = Storage::disk('media');
-        $mime = app(MediaService::class)->mimeForPath($path); // TASK-150/157: deterministic, path-derived
+        $mime = app(MediaService::class)->mimeForPath($path); // deterministic, path-derived
 
         return $disk->response($path, basename($path), [
             'Content-Type' => $mime,
@@ -47,5 +73,20 @@ class MediaController extends Controller
             'X-Content-Type-Options' => 'nosniff',
             'Content-Disposition' => 'inline',
         ]);
+    }
+
+    /**
+     * Resolve any stored media path (original, thumbnail or variant) to its
+     * PostMedium row. Variants live in a JSON map, so they are matched with
+     * a JSON containment test rather than a string LIKE.
+     */
+    private function mediumFor(string $path): ?PostMedium
+    {
+        return PostMedium::query()
+            ->where(function ($q) use ($path) {
+                $q->where('file_path', $path)->orWhere('thumbnail_path', $path);
+            })
+            ->orWhereJsonContains('variants', $path)
+            ->first();
     }
 }

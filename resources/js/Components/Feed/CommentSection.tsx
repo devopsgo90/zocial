@@ -2,6 +2,7 @@ import { Link, router, useForm } from '@inertiajs/react';
 import Avatar from '@/Components/UI/Avatar';
 import Button from '@/Components/UI/Button';
 import Modal from '@/Components/UI/Modal';
+import ModerationBadge from '@/Components/Feed/ModerationBadge';
 import { Textarea } from '@/Components/UI/Input';
 import { useToast } from '@/Components/UI/Toast';
 import { jsonRequest } from '@/Utils/api';
@@ -139,6 +140,7 @@ function CommentItem({ comment, postId, isRoot = false, depth = 0 }: { comment: 
                             {timeAgo(comment.created_at)}
                         </time>
                         {comment.edited_at && <span className="text-xs italic text-ink-soft">edited</span>}
+                        <ModerationBadge moderation={comment.moderation} />
                     </p>
 
                     {editing ? (

@@ -7,6 +7,7 @@ import Modal from '@/Components/UI/Modal';
 import { Textarea } from '@/Components/UI/Input';
 import Select from '@/Components/UI/Select';
 import MediaGallery from '@/Components/Feed/MediaGallery';
+import ModerationBadge from '@/Components/Feed/ModerationBadge';
 import timeAgo from '@/Utils/timeAgo';
 import type { Post, PostVisibility } from '@/Types';
 import {
@@ -124,6 +125,12 @@ export default function PostCard({ post, embedded = false }: { post: Post; embed
                     </Dropdown>
                 )}
             </div>
+
+            {post.moderation && post.moderation.status !== 'approved' && (
+                <div className="mt-2">
+                    <ModerationBadge moderation={post.moderation} />
+                </div>
+            )}
 
             {post.content && (
                 <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed text-ink">{post.content}</p>

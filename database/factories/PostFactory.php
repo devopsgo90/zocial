@@ -25,7 +25,7 @@ class PostFactory extends Factory
 
     public function withPhotos(int $count = 2): static
     {
-        return $this->state(fn () => ['type' => 'photo'])->after(function (Post $post) use ($count) {
+        return $this->state(fn () => ['type' => 'photo'])->afterCreating(function (Post $post) use ($count) {
             for ($i = 0; $i < $count; $i++) {
                 $post->media()->create([
                     'file_path' => 'posts/photos/fake-'.fake()->uuid().'.jpg',
