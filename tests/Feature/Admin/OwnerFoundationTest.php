@@ -6,6 +6,7 @@ use App\Models\AdminAuditLog;
 use App\Models\AdminSetting;
 use App\Models\OwnerAccount;
 use App\Models\User;
+use App\Services\TwoFactorService;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -88,7 +89,7 @@ class OwnerFoundationTest extends TestCase
     {
         $owner = $this->makeOwner();
         // Recovery codes are stored bcrypt-hashed (TASK-204 format).
-        $owner->two_factor_recovery_codes = app(\App\Services\TwoFactorService::class)
+        $owner->two_factor_recovery_codes = app(TwoFactorService::class)
             ->hashRecoveryCodes(['AAA', 'BBB']);
         $owner->save();
 

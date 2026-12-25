@@ -2,13 +2,16 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\EnsureOwner;
 use App\Models\Conversation;
+use App\Models\OwnerAccount;
 use App\Policies\MessagePolicy;
 use Illuminate\Cache\Events\CacheHit;
 use Illuminate\Cache\Events\CacheMissed;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -90,5 +93,27 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(5)->by(mb_strtolower((string) $request->input('email')).'|'.$request->ip()),
             Limit::perMinute(5)->by($request->ip()),
         ]);
+
+        // TASK-205: owner gates share EnsureOwner::sessionValid() with the
+        // HTTP middleware stack — same idle/absolute/2FA rules, no drift.
+        // Gate passes the authenticated user as the first closure argument,
+        // so the closures take no parameters and read the current request
+        // from the container (works for Gate::allows() and HTTP contexts).
+        Gate::define('owner.access', function (): bool {
+            $owner = Auth::guard('owner')->user();
+
+            return $owner instanceof OwnerAccount
+                && EnsureOwner::sessionValid(request(), $owner);
+        });
+
+        Gate::define('owner.2fa.manage', function (): bool {
+            // Sensitive 2FA administration: baseline session validity is the
+            // same gate; endpoints add per-action re-verification (e.g. a
+            // current TOTP code for regeneration) on top.
+            $owner = Auth::guard('owner')->user();
+
+            return $owner instanceof OwnerAccount
+                && EnsureOwner::sessionValid(request(), $owner);
+        });
     }
 }

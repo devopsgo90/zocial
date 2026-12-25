@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\ConfigureOwnerSession;
 use App\Http\Middleware\EnforceHostBoundary;
+use App\Http\Middleware\EnsureOwnerIpAllowlist;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecureHeaders;
 use App\Http\Middleware\TouchLastSeen;
@@ -26,7 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
             // Owner Admin Portal (ADM-05/ADM-06): admin.* names only ever
             // resolve on config('admin.domain'), and EnforceHostBoundary
             // (appended to `web`) rejects everything else on that host.
-            Route::middleware(['owner.session', 'web'])
+            Route::middleware(['owner.session', 'web', EnsureOwnerIpAllowlist::class])
                 ->domain(config('admin.domain'))
                 ->name('admin.')
                 ->group(base_path('routes/admin.php'));

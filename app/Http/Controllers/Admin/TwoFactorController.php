@@ -239,6 +239,14 @@ class TwoFactorController extends Controller
         Auth::guard('owner')->login($owner, false);
         $request->session()->regenerate();
 
+        // Session markers consumed by EnsureOwner (ADM-08): second factor
+        // verified in THIS session, absolute start, last activity.
+        $request->session()->put([
+            'owner_login_at' => now(),
+            'owner_last_activity' => now(),
+            'owner_2fa_verified_at' => now(),
+        ]);
+
         $owner->forceFill([
             'last_login_at' => now(),
             'last_login_ip' => $request->ip(),

@@ -21,7 +21,29 @@ class AdminHostBoundaryTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        config(['session.driver' => 'file']);
+
         $this->adminHost = (string) config('admin.domain');
+
+        // Provisioned without 2FA so the host-boundary tests can exercise the
+        // stack without TOTP steps; session enforcement is covered in
+        // OwnerAuthorizationTest (TASK-205).
+        $this->artisan('zocial:owner:provision', [
+            '--email' => 'owner@example.com',
+            '--name' => 'Portal Owner',
+            '--password' => 'correct-horse-battery',
+            '--without-2fa' => true,
+        ])->assertExitCode(0);
+    }
+
+    private function loginOwner(): void
+    {
+        $this->post('http://'.$this->adminHost.'/login', [
+            'email' => 'owner@example.com',
+            'password' => 'correct-horse-battery',
+        ], [], [], [], ['REMOTE_ADDR' => '127.0.0.1'])
+            ->assertRedirect('http://'.$this->adminHost.'/dashboard');
     }
 
     /** Absolute URL with the admin host — Request::create ignores HTTP_HOST when the URL carries a host. */
@@ -49,9 +71,11 @@ class AdminHostBoundaryTest extends TestCase
 
     public function test_admin_ping_answers_on_the_admin_host(): void
     {
+        $this->loginOwner();
+
         $this->adminGet('/ping')
             ->assertOk()
-            ->assertJson(['pong' => true, 'guard' => false]);
+            ->assertJson(['pong' => true, 'guard' => true]);
     }
 
     public function test_user_site_routes_return_404_on_the_admin_host(): void
@@ -86,6 +110,8 @@ class AdminHostBoundaryTest extends TestCase
         // StartSession only emits the cookie for real storage drivers; the
         // suite's array driver would skip it. File keeps the test hermetic.
         config(['session.driver' => 'file']);
+
+        $this->loginOwner();
 
         $adminResponse = $this->adminGet('/ping');
         $setCookie = implode("\n", $adminResponse->headers->getCookies()

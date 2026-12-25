@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Admin\OwnerSessionController;
 use App\Http\Controllers\Admin\TwoFactorController;
+use App\Http\Middleware\EnsureOwner;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -19,8 +20,6 @@ use Illuminate\Support\Facades\Route;
 | A2 scaffold: auth routes land in TASK-203; dashboard in TASK-216.
 */
 
-Route::get('/ping', fn () => ['pong' => true, 'guard' => auth('owner')->check()])->name('ping');
-
 Route::middleware('guest:owner')->group(function (): void {
     Route::get('/login', [OwnerSessionController::class, 'show'])->name('login');
     Route::post('/login', [OwnerSessionController::class, 'store'])
@@ -34,8 +33,12 @@ Route::middleware('guest:owner')->group(function (): void {
     Route::post('/2fa/enroll', [TwoFactorController::class, 'storeEnrollment'])->name('2fa.enroll.store');
 });
 
-Route::middleware('auth:owner')->group(function (): void {
+Route::middleware(['auth:owner', EnsureOwner::class])->group(function (): void {
     Route::post('/logout', [OwnerSessionController::class, 'destroy'])->name('logout');
+
+    // TASK-205: /ping is part of the authenticated stack too (no unauthenticated
+    // admin endpoint besides the login/2fa entry pages).
+    Route::get('/ping', fn () => ['pong' => true, 'guard' => auth('owner')->check()])->name('ping');
 
     Route::get('/dashboard', fn () => view('admin.dashboard'))->name('dashboard');
 

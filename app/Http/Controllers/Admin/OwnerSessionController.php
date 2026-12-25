@@ -87,6 +87,15 @@ class OwnerSessionController extends Controller
         Auth::guard('owner')->login($owner, false);
         $request->session()->regenerate();
 
+        // Session markers consumed by EnsureOwner (ADM-08): absolute start,
+        // last activity (refreshed per request), and the 2FA flag (null when
+        // the account has no secret — middleware skips that check then).
+        $request->session()->put([
+            'owner_login_at' => now(),
+            'owner_last_activity' => now(),
+            'owner_2fa_verified_at' => null,
+        ]);
+
         $owner->forceFill([
             'last_login_at' => now(),
             'last_login_ip' => $request->ip(),
