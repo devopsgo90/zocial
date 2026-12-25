@@ -10,6 +10,8 @@ enum Category: string
 
     case Violence = 'violence';
 
+    case Gambling = 'gambling';
+
     case Hate = 'hate';
 
     case Harassment = 'harassment';
@@ -39,6 +41,7 @@ enum Category: string
             self::Sexual => 'Sexual content',
             self::Nudity => 'Nudity',
             self::Violence => 'Violence',
+            self::Gambling => 'Online gambling',
             self::Hate => 'Hate speech',
             self::Harassment => 'Harassment',
             self::Threats => 'Threats',

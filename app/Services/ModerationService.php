@@ -9,6 +9,7 @@ use App\Models\ModerationEvent;
 use App\Models\Post;
 use App\Notifications\ModerationStatus;
 use App\Services\Moderation\Category;
+use App\Services\Moderation\ImageProvider;
 use App\Services\Moderation\ModerationDecision;
 use App\Services\Moderation\ModerationInput;
 use App\Services\Moderation\ModerationPipeline;
@@ -43,14 +44,15 @@ class ModerationService
     {
         $this->prepare($item, reset: false);
 
-        if ($this->hasMedia($item)) {
+        if ($this->hasMedia($item) && $this->mediaAnalysisActive()) {
             $this->dispatch($item);
 
             return;
         }
 
         // Immediate text-only decision; an immediate approval does not notify
-        // (the author is looking at the post it just appeared on).
+        // (the author is looking at the post it just appeared on). Clean
+        // media posts publish too — only SENSITIVE categories need review.
         $this->decide($item, notifyApproval: false);
     }
 
@@ -63,7 +65,7 @@ class ModerationService
             $this->counter->recalculateComments($item->post);
         }
 
-        if ($this->hasMedia($item)) {
+        if ($this->hasMedia($item) && $this->mediaAnalysisActive()) {
             $this->dispatch($item);
 
             return;
@@ -383,6 +385,23 @@ class ModerationService
     private function hasMedia(Post|Comment $item): bool
     {
         return $item instanceof Post && $item->media()->exists();
+    }
+
+    /**
+     * Media is only held for a job when something can actually analyze it:
+     * the strict hold-all-media toggle, a configured image model, or an
+     * enabled external provider. Otherwise text rules decide in-request and
+     * clean media publishes immediately (owner policy 2026-12-25).
+     */
+    private function mediaAnalysisActive(): bool
+    {
+        $settings = ModerationSettings::load();
+
+        if ($settings->holdAllMedia || ImageProvider::classifierActive()) {
+            return true;
+        }
+
+        return $settings->externalProvider === 'enabled';
     }
 
     private function inputFor(Post|Comment $item): ModerationInput

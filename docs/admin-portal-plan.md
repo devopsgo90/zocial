@@ -315,8 +315,15 @@ Decision per item: any category ≥ its *flag* threshold → `flagged`; otherwis
 Settings and stored in `admin_settings`.
 
 **Latency.** Text-only posts and comments are decided inside the request, so
-safe text publishes immediately. Posts with media stay `pending` (visible to
-the author with a "Being reviewed" badge) until the job finishes.
+safe text publishes immediately. ~~Posts with media stay `pending` (visible to
+the author with a "Being reviewed" badge) until the job finishes.~~
+**Amended by owner decision 2026-12-25:** media posts also publish in-request
+when text rules find nothing sensitive — only SENSITIVE categories (sexual,
+online gambling, violence, hate, threats, dangerous, custom terms) ever reach
+the review queue. Media is held pending only when an analysis backend exists
+to check it (image model configured, external provider enabled) or when the
+owner explicitly turns on the strict `hold_all_media` toggle. The gambling
+and violence lexicons (ID + EN) landed with this amendment.
 
 **Fail closed.** Provider exception, timeout, missing model, unreadable file or
 a job that exhausts its retries → `flagged` with category `moderation_error`.

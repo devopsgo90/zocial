@@ -46,6 +46,19 @@ final class Lexicon
                 'poison', 'suicide', 'self harm', 'self-harm', 'bunuh diri',
                 'narkoba', 'shabu', 'sabu', 'ekstasi', 'heroin', 'senjata', 'senjata api', 'bom',
             ],
+            'gambling' => [
+                'judi', 'judol', 'togel', 'bandar', 'bandarq', 'domino99',
+                'slot gacor', 'gacor', 'maxwin', 'scatter slot', 'situs judi',
+                'judi online', 'casino online', 'roulette', 'blackjack', 'jackpot',
+                'deposit pulsa', 'bonus new member', 'bet303', 'nagawin', 'pragamax',
+                'online gambling', 'sportsbook', 'sbobet',
+            ],
+            'violence' => [
+                'kekerasan', 'penganiayaan', 'aniaya', 'pemukulan', 'memukul',
+                'menginjak', 'siksa', 'mutilasi', 'potong kepala', 'beheading',
+                'torture', 'cruelty', 'bloodbath', 'mass shooting', 'bunuh',
+                'berdarah-darah', 'mayat', 'premanism', 'begal', 'tawuran',
+            ],
         ];
     }
 }

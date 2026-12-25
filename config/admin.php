@@ -61,6 +61,7 @@ return [
             'sexual' => 0.60,
             'nudity' => 0.60,
             'violence' => 0.70,
+            'gambling' => 0.70,
             'hate' => 0.65,
             'harassment' => 0.65,
             'threats' => 0.65,
@@ -69,7 +70,7 @@ return [
             'custom' => 0.65,
         ],
         'enabled_categories' => [
-            'sexual', 'nudity', 'violence', 'hate', 'harassment',
+            'sexual', 'nudity', 'violence', 'gambling', 'hate', 'harassment',
             'threats', 'spam', 'dangerous', 'custom',
         ],
         'hold_all_media' => false,           // (c) of decision D4 as fallback

@@ -7,12 +7,14 @@ use App\Services\Moderation\Contracts\ModerationProvider;
 /**
  * Local image classification.
  *
- * Spike status (TASK-226): no ONNX runtime and no NSFW model are deployed on
- * this host, and the 512 MB unit is already carrying Wazuh's JVM. Rather than
- * ship a classifier that guesses, the provider holds every image for owner
- * review (manual_review, score 1). That is decision D4(c) and is fail closed.
+ * Owner policy (2026-12-25): content is auto-published unless it hits a
+ * SENSITIVE category (sexual, gambling, violence, hate, …). Without a real
+ * classifier this provider contributes NO scores — media passes on text
+ * rules alone; it must not invent a manual_review hold. The strict
+ * "hold all media" behaviour is an explicit owner toggle enforced by the
+ * decision layer (ModerationPipeline::decide hold_all_media).
  *
- * To enable a real model later: set admin.moderation.image_model_path and
+ * To enable a real model: set admin.moderation.image_model_path and
  * implement score() behind the same contract; an existing path without a
  * working runtime throws, which the pipeline turns into a flagged error —
  * never into an approval.
@@ -22,6 +24,14 @@ final class ImageProvider implements ModerationProvider
     public function name(): string
     {
         return 'local-image';
+    }
+
+    /** True only when a model file is actually configured and readable. */
+    public static function classifierActive(): bool
+    {
+        $model = (string) config('admin.moderation.image_model_path', '');
+
+        return $model !== '' && is_file($model);
     }
 
     public function supports(ModerationInput $input): bool
@@ -46,10 +56,8 @@ final class ImageProvider implements ModerationProvider
         $model = (string) config('admin.moderation.image_model_path', '');
 
         if ($model === '' || ! is_file($model)) {
-            return new ModerationResult(
-                [Category::ManualReview->value => 1.0],
-                $this->name(),
-            );
+            // No classifier: no media opinion at all. Auto-publish stands.
+            return new ModerationResult([], $this->name());
         }
 
         $scores = [];

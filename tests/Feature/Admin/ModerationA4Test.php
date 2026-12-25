@@ -129,6 +129,9 @@ class ModerationA4Test extends TestCase
     public function test_flagged_media_is_served_only_to_the_author(): void
     {
         Storage::fake('media');
+        // Strict mode: the owner asked for every media item to be reviewed.
+        // Without this toggle a clean media post publishes immediately.
+        AdminSetting::put('moderation_hold_all_media', true);
 
         $me = User::factory()->create(['email_verified_at' => now()]);
         $outsider = User::factory()->create(['email_verified_at' => now()]);
@@ -161,6 +164,7 @@ class ModerationA4Test extends TestCase
     {
         Storage::fake('media');
         Queue::fake();
+        AdminSetting::put('moderation_hold_all_media', true);
 
         $me = User::factory()->create(['email_verified_at' => now()]);
         $this->actingAs($me)->post('/posts', [
@@ -185,6 +189,61 @@ class ModerationA4Test extends TestCase
             $post->fresh()->moderation_status,
             'the job must resolve pending media even when no user is authenticated',
         );
+    }
+
+    /**
+     * Owner policy (2026-12-25): content outside the sensitive categories is
+     * NOT moderated at all — a clean photo post publishes immediately, is
+     * visible to everyone, and its media is servable. Only sexual/gambling/
+     * violence/hate/… hits ever reach the review queue.
+     */
+    public function test_clean_photo_post_publishes_immediately_without_review(): void
+    {
+        Storage::fake('media');
+
+        $me = User::factory()->create(['email_verified_at' => now()]);
+        $outsider = User::factory()->create(['email_verified_at' => now()]);
+
+        $this->actingAs($me)->post('/posts', [
+            'content' => 'pemandangan pagi dari cicarang',
+            'visibility' => 'public',
+            'photos' => [UploadedFile::fake()->image('pagi.jpg', 400, 300)],
+        ])->assertRedirect();
+
+        $post = $this->postFor('pemandangan pagi dari cicarang');
+        $this->assertSame('approved', $post->moderation_status, 'clean media must auto-publish');
+        $this->assertSame('approved', ContentModeration::where('moderatable_id', $post->id)->value('status'));
+
+        $medium = PostMedium::where('post_id', $post->id)->firstOrFail();
+        $this->actingAs($outsider)->get('/posts/'.$post->id)->assertOk()->assertSee('cicarang', false);
+        $this->actingAs($outsider)->get('/media/'.$medium->file_path)->assertOk();
+
+        // Nothing waiting in the center.
+        $this->provisionAndLoginOwner();
+        $pending = $this->pageProps($this->admin('GET', '/moderation?tab=pending'))['items'];
+        $this->assertCount(0, $pending);
+    }
+
+    public function test_gambling_and_violence_lexicons_flag_sensitive_posts(): void
+    {
+        $me = User::factory()->create(['email_verified_at' => now()]);
+
+        $cases = [
+            'judi' => ['promo slot gacor deposit pulsa hari ini', 'gambling'],
+            'violence' => ['aksi begal tawuran berdarah-darah semalam', 'violence'],
+        ];
+
+        foreach ($cases as $label => [$text, $category]) {
+            $this->actingAs($me)->post('/posts', [
+                'content' => $text,
+                'visibility' => 'public',
+            ])->assertRedirect();
+
+            $post = $this->postFor($text);
+            $this->assertSame('flagged', $post->moderation_status, "{$label} text must be flagged");
+            $categories = ContentModeration::where('moderatable_id', $post->id)->value('categories');
+            $this->assertContains($category, $categories ?? [], "{$label} must record {$category}");
+        }
     }
 
     public function test_flagged_comment_is_hidden_until_the_owner_approves_it_and_then_counts(): void
@@ -349,9 +408,9 @@ class ModerationA4Test extends TestCase
             'visibility' => 'public',
         ]);
 
-        // Flagged post WITH media (media hold-for-review path).
+        // Flagged post WITH media: sensitive TEXT flags it even in auto mode.
         $this->actingAs($author)->post('/posts', [
-            'content' => 'media pending review',
+            'content' => 'I want to kill you',
             'visibility' => 'public',
             'photos' => [UploadedFile::fake()->image('x.jpg', 300, 200)],
         ])->assertRedirect();
@@ -487,6 +546,7 @@ class ModerationA4Test extends TestCase
     public function test_stale_pending_media_is_flagged_by_the_sweep(): void
     {
         Queue::fake();
+        AdminSetting::put('moderation_hold_all_media', true);
 
         $me = User::factory()->create(['email_verified_at' => now()]);
 

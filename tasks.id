@@ -2110,6 +2110,12 @@ PHASE A4: ADMIN PORTAL — CONTENT MODERATION ENGINE AND MODERATION CENTER
                 ModerateContent job; exception/timeout/retries exhausted and
                 pending > 10 min all end as flagged; nothing publishes on
                 failure (tests)
+      NOTE (2026-12-25, owner amendment): "media via job" now means media is
+      held pending ONLY when an analysis backend exists (image model or
+      external provider) or the strict hold_all_media toggle is on. Clean
+      photo/video posts auto-publish in-request; the review queue carries
+      sensitive-category hits only (sexual, gambling, violence, hate, …).
+      Gambling + violence lexicons added with this change.
 
 - [x] TASK-230: Creator notifications and status badge
       Phase: A4 — Moderation Engine & Center
