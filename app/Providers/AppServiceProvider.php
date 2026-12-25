@@ -83,5 +83,12 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('social', fn (Request $request) => Limit::perMinute(30)->by($request->user()?->id ?: $request->ip()));
 
         RateLimiter::for('comments', fn (Request $request) => Limit::perMinute(10)->by($request->user()?->id ?: $request->ip()));
+
+        // ADMIN-07: owner login 5/min per email+IP and per IP, plus a
+        // 10-per-15-min per-account password lock (OwnerSessionController).
+        RateLimiter::for('admin-login', fn (Request $request) => [
+            Limit::perMinute(5)->by(mb_strtolower((string) $request->input('email')).'|'.$request->ip()),
+            Limit::perMinute(5)->by($request->ip()),
+        ]);
     }
 }

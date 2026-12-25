@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Message;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
@@ -30,12 +31,15 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+        $isSocialUser = $user instanceof User;
 
-        // Phase 9 badge counters (TASK-129) — TASK-155: Redis-cached 45 s,
-        // explicitly flushed on notification/message writes so counters stay live.
+        // The owner guard (admin host) shares the session machinery but is
+        // not a social user — never run user notifications/badges for it.
         $unread = null;
         $unreadMessages = null;
-        if ($user) {
+        if ($isSocialUser) {
+            // Phase 9 badge counters (TASK-129) — TASK-155: Redis-cached 45 s,
+            // explicitly flushed on notification/message writes so counters stay live.
             $unread = Cache::remember("zocial:badge:notif:{$user->id}", 45,
                 fn () => $user->notifications()->whereNull('read_at')->count());
             $unreadMessages = Cache::remember("zocial:badge:msg:{$user->id}", 45,

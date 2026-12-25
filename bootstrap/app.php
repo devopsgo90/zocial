@@ -1,11 +1,18 @@
 <?php
 
+use App\Http\Middleware\ConfigureOwnerSession;
+use App\Http\Middleware\EnforceHostBoundary;
+use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\SecureHeaders;
+use App\Http\Middleware\TouchLastSeen;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Illuminate\Auth\Access\AuthorizationException;
-use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -15,23 +22,47 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: function (): void {
+            // Owner Admin Portal (ADM-05/ADM-06): admin.* names only ever
+            // resolve on config('admin.domain'), and EnforceHostBoundary
+            // (appended to `web`) rejects everything else on that host.
+            Route::middleware(['owner.session', 'web'])
+                ->domain(config('admin.domain'))
+                ->name('admin.')
+                ->group(base_path('routes/admin.php'));
+        },
     )
     ->withBroadcasting(
         __DIR__.'/../routes/channels.php',
         ['prefix' => 'api', 'middleware' => ['api', 'auth:sanctum']],
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Boundary must run FIRST in the stack — before route-level auth —
+        // so a guest hitting /feed on the admin host gets 404, not 302.
+        $middleware->web(prepend: [
+            EnforceHostBoundary::class,
+        ]);
         $middleware->web(append: [
-            \App\Http\Middleware\HandleInertiaRequests::class,
-            \App\Http\Middleware\TouchLastSeen::class,
-            \App\Http\Middleware\SecureHeaders::class,
+            HandleInertiaRequests::class,
+            TouchLastSeen::class,
+            SecureHeaders::class,
+        ]);
+        $middleware->alias([
+            'owner.session' => ConfigureOwnerSession::class,
+        ]);
+        $middleware->api(prepend: [
+            EnforceHostBoundary::class,
         ]);
         // TASK-149: cap the Sanctum/broadcast JSON surface at 60 req/min.
         $middleware->api(append: [
-            \Illuminate\Routing\Middleware\ThrottleRequests::class.':api',
+            ThrottleRequests::class.':api',
         ]);
-        $middleware->redirectGuestsTo(fn () => route('auth.login'));
-        $middleware->redirectUsersTo(fn () => route('feed'));
+        $middleware->redirectGuestsTo(fn (Request $request) => str_starts_with($request->route()?->getName() ?? '', 'admin.')
+            ? route('admin.login')
+            : route('auth.login'));
+        $middleware->redirectUsersTo(fn (Request $request) => auth('owner')->check()
+            ? route('admin.dashboard')
+            : route('feed'));
         $middleware->trustProxies(at: ['127.0.0.1']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
