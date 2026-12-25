@@ -24,6 +24,7 @@
 /storage/*.key
 /storage/coverage/
 /storage/pail
+/storage/framework/a3-bench.json
 /vendor
 _ide_helper.php
 _ide_helper_models.php

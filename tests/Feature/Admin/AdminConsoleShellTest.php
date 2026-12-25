@@ -59,11 +59,26 @@ class AdminConsoleShellTest extends TestCase
         $this->get('http://'.config('admin.domain').'/dashboard')
             ->assertOk()
             ->assertInertia(fn ($page) => $page
-                ->component('Admin/Dashboard')
+                ->component('Admin/Overview')
                 ->where('title', 'Dashboard')
                 ->where('auth.user.name', 'Portal Owner')
                 ->where('auth.is_owner', true))
             ->assertSee('admin-console', false);
+    }
+
+    public function test_monitoring_route_renders_chart_page(): void
+    {
+        $this->provisionWithout2fa();
+
+        $this->adminCall('POST', '/login', ['email' => self::EMAIL, 'password' => self::PASSWORD])
+            ->assertRedirect('/dashboard');
+
+        $this->get('http://'.config('admin.domain').'/monitoring')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Admin/Monitoring')
+                ->where('title', 'Monitoring')
+                ->has('poll.online'));
     }
 
     public function test_user_site_root_does_not_use_admin_root(): void

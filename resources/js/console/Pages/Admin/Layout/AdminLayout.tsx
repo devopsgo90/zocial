@@ -23,12 +23,12 @@ type NavItem = {
     soon?: boolean;
 };
 
-// TASK-207 shell: 7 console areas. Only Dashboard has a route yet (the rest
-// land with their own tasks); the others render as disabled "Soon" items so
-// the navigation shape is final from day one.
+// TASK-207 shell: 7 console areas. Dashboard + Monitoring live; the rest
+// land with their own tasks and render as disabled "Soon" items so the
+// navigation shape is final from day one.
 const NAV_ITEMS: NavItem[] = [
     { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-    { label: 'Monitoring', icon: Activity, soon: true },
+    { label: 'Monitoring', href: '/monitoring', icon: Activity },
     { label: 'Moderation', icon: ShieldAlert, soon: true },
     { label: 'Advertisements', icon: Megaphone, soon: true },
     { label: 'Users', icon: Users, soon: true },

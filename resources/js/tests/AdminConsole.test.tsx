@@ -40,11 +40,12 @@ describe('Admin console shell (TASK-207)', () => {
         for (const label of ['Dashboard', 'Monitoring', 'Moderation', 'Advertisements', 'Users', 'Analytics', 'Settings']) {
             expect(screen.getAllByText(label).length).toBeGreaterThan(0);
         }
-        // Five areas are not built yet — labelled "Soon", not navigable.
-        // (Settings is live since TASK-208: password change.)
-        expect(screen.getAllByText('Soon')).toHaveLength(5);
+        // Four areas are not built yet — labelled "Soon", not navigable.
+        // Dashboard (TASK-217) and Monitoring (TASK-218) are live; Settings
+        // has been live since TASK-208 (password change).
+        expect(screen.getAllByText('Soon')).toHaveLength(4);
         expect(screen.getByRole('link', { name: /dashboard/i })).toHaveClass('bg-accent-soft');
-        expect(screen.queryByRole('link', { name: /monitoring/i })).toBeNull();
+        expect(screen.getByRole('link', { name: /monitoring/i })).toHaveAttribute('href', '/monitoring');
     });
 
     it('links Settings to the password page and marks it active on that path', () => {

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\MetricsController;
 use App\Http\Controllers\Admin\OwnerPasswordController;
 use App\Http\Controllers\Admin\OwnerSessionController;
 use App\Http\Controllers\Admin\TwoFactorController;
@@ -43,8 +44,24 @@ Route::middleware(['auth:owner', EnsureOwner::class])->group(function (): void {
     // admin endpoint besides the login/2fa entry pages).
     Route::get('/ping', fn () => ['pong' => true, 'guard' => auth('owner')->check()])->name('ping');
 
-    // TASK-207: Inertia console shell placeholder (dashboard widgets: TASK-216).
-    Route::get('/dashboard', fn () => Inertia::render('Admin/Dashboard', ['title' => 'Dashboard']))->name('dashboard');
+    // TASK-215: JSON polling endpoints for the A3 dashboard. They are plain
+    // GETs under the same auth:owner + EnsureOwner stack, no Inertia page,
+    // and every response carries generated_at.
+    Route::get('/api/summary', [MetricsController::class, 'summary'])->name('api.summary');
+    Route::get('/api/live', [MetricsController::class, 'live'])->name('api.live');
+    Route::get('/api/series', [MetricsController::class, 'series'])->name('api.series');
+
+    // TASK-217/218: Overview (live counters) and Monitoring (charts).
+    // poll is passed through so the client uses the same cadence as config.
+    Route::get('/dashboard', fn () => Inertia::render('Admin/Overview', [
+        'title' => 'Dashboard',
+        'poll' => config('admin.poll'),
+    ]))->name('dashboard');
+
+    Route::get('/monitoring', fn () => Inertia::render('Admin/Monitoring', [
+        'title' => 'Monitoring',
+        'poll' => config('admin.poll'),
+    ]))->name('monitoring');
 
     // TASK-204: recovery codes — display once (fresh session flag), dismiss,
     // and regenerate (re-entering a current TOTP code is required).

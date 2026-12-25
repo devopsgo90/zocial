@@ -30,3 +30,9 @@ Schedule::command('zocial:purge-deleted')->dailyAt('03:30')->withoutOverlapping(
 // Keep the failed_jobs table bounded to two weeks.
 Schedule::command('queue:prune-failed --hours=336')->weekly()->sundays()->withoutOverlapping();
 
+// TASK-212: live metric history. The sampler writes one 1m row per minute;
+// the rollup archives anything older than the 90-day retention window into
+// 1h rows. Both are idempotent per bucket.
+Schedule::command('zocial:metrics:sample')->everyMinute()->withoutOverlapping();
+Schedule::command('zocial:metrics:rollup')->hourly()->withoutOverlapping();
+

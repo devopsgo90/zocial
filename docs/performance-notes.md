@@ -102,3 +102,47 @@ per-session ceiling is Laravel's intentional session locking (protects
 concurrent-request session state). For horizontal growth: raise
 `pm.max_children` with RAM, or move session-heavy bursts to queue-backed
 endpoints. Re-run with `bash deploy/benchmark.sh` anytime.
+
+## TASK-220 — A3 performance and resource check (2026-12-25)
+
+Method: `tests/Feature/Admin/MetricsPerformanceTest.php` against zocial_test
+(RefreshDatabase, seeded 60 users / 240 posts / 180 comments / 150 likes /
+100 shares with activity inside the last day). 20 requests per endpoint;
+summary is measured cold (`Cache::flush()` per iteration, so the 8 s cache
+and its schema check are included). p95 = 95th percentile of request wall
+time; query count = SQL statements per request, max over the run.
+Sampler: 3 runs of `php artisan zocial:metrics:sample`.
+Budgets from TASK-215/220: p95 <= 150 ms, query counts sane, sampler <= 1 s.
+
+| Endpoint | p95 | avg | max | queries/run | Budget |
+|---|---|---|---|---|---|
+| `/api/summary` (cold) | **35.5 ms** | 31.3 ms | 52.5 ms | 13 | <= 150 ms / <= 25 |
+| `/api/live` | **38.6 ms** | 35.1 ms | 46.2 ms | 9 | <= 150 ms / <= 25 |
+| `/api/series?range=24h&metric=posts` | **17.6 ms** | 13.7 ms | 18.4 ms | 3 | <= 150 ms / <= 25 |
+| `zocial:metrics:sample` (avg of 3) | **10.8 ms** | - | - | 5 counts + upsert | <= 1 s |
+
+The numbers pass with ~4x headroom on p95. `/api/summary` is the heaviest
+because it is measured cold: 13 queries (4 user counts, 4 post counters,
+2 comment counts, 1 like count, 1 share count, plus a schema check); warm
+requests are served by the 8 s cache with ~1 query. `/api/live` is 9
+queries (5 counts + 1 user page eager-loaded + a pagination count).
+
+Bundle (Vite build 2026-12-25, `npm run build`):
+
+| Chunk | Raw | Gzip | Notes |
+|---|---|---|---|
+| site entry `app-*.js` | 5.2 kB | - | no recharts, no console code |
+| admin entry `admin-*.js` | 1.8 kB | - | lazy pages |
+| `Monitoring-*.js` | 440.9 kB | 123.3 kB | recharts + chart components, admin-only |
+
+Recharts exists in exactly one chunk (`Monitoring-*`), verified by grepping
+every asset in `public/build/assets` and checking the site entry closure:
+the user-facing site bundle is unchanged in size and contains no admin or
+chart code. The admin console pays the chart weight only on
+`/dashboard` and `/monitoring`.
+
+Caveats: local PostgreSQL 18 on the same host, single session per client,
+no JIT/OPcache production profile (that arrives with the root scripts),
+and the 60-user/240-post seed is far below production volume; re-run
+`php artisan test tests/Feature/Admin/MetricsPerformanceTest.php` after any
+query or index change and compare p95, not absolute ms.

@@ -23,6 +23,9 @@
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
+        <!-- TASK-210: presence tests use an isolated Redis DB so they cannot
+             perturb production counters on the shared instance. -->
+        <env name="REDIS_DB" value="15"/>
         <env name="DB_CONNECTION" value="pgsql"/>
         <env name="DB_DATABASE" value="zocial_test"/>
         <env name="DB_URL" value=""/>
