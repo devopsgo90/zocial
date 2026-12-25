@@ -13,9 +13,7 @@ use Illuminate\Support\Facades\DB;
  */
 class PostService
 {
-    public function __construct(private readonly MediaService $media)
-    {
-    }
+    public function __construct(private readonly MediaService $media) {}
 
     /**
      * @param  array{content?: ?string, visibility: string, group_id?: ?int, user_id: int}  $attributes

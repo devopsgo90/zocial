@@ -79,9 +79,9 @@ class AppServiceProvider extends ServiceProvider
         // TASK-149: JSON/API surface (Sanctum broadcast endpoints) 60/min.
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()));
 
-    // Phase 8: social write endpoints
-    RateLimiter::for('social', fn (Request $request) => Limit::perMinute(30)->by($request->user()?->id ?: $request->ip()));
+        // Phase 8: social write endpoints
+        RateLimiter::for('social', fn (Request $request) => Limit::perMinute(30)->by($request->user()?->id ?: $request->ip()));
 
-    RateLimiter::for('comments', fn (Request $request) => Limit::perMinute(10)->by($request->user()?->id ?: $request->ip()));
+        RateLimiter::for('comments', fn (Request $request) => Limit::perMinute(10)->by($request->user()?->id ?: $request->ip()));
     }
 }

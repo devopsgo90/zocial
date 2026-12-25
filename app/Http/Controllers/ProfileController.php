@@ -4,13 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Http\Resources\PersonResource;
-use App\Http\Resources\UserBriefResource;
 use App\Models\Friendship;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\FriendService;
-use App\Services\StatsCache;
 use App\Services\MediaService;
+use App\Services\StatsCache;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -23,8 +22,7 @@ class ProfileController extends Controller
     public function __construct(
         private readonly MediaService $media,
         private readonly FriendService $friends,
-    ) {
-    }
+    ) {}
 
     public function show(Request $request, User $user): Response
     {

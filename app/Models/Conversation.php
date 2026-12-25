@@ -6,11 +6,13 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable(['type', 'name', 'last_message_at'])]
 class Conversation extends Model
 {
     public const TYPE_PRIVATE = 'private';
+
     public const TYPE_GROUP = 'group';
 
     protected function casts(): array
@@ -30,7 +32,7 @@ class Conversation extends Model
         return $this->hasMany(Message::class)->latest('created_at');
     }
 
-    public function latestMessage(): \Illuminate\Database\Eloquent\Relations\HasOne
+    public function latestMessage(): HasOne
     {
         return $this->hasOne(Message::class)->latestOfMany();
     }

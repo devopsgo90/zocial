@@ -2,9 +2,9 @@
 
 namespace App\Http\Middleware;
 
-use Closure;
+use App\Models\Message;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -36,10 +36,10 @@ class HandleInertiaRequests extends Middleware
         $unread = null;
         $unreadMessages = null;
         if ($user) {
-            $unread = \Illuminate\Support\Facades\Cache::remember("zocial:badge:notif:{$user->id}", 45,
+            $unread = Cache::remember("zocial:badge:notif:{$user->id}", 45,
                 fn () => $user->notifications()->whereNull('read_at')->count());
-            $unreadMessages = \Illuminate\Support\Facades\Cache::remember("zocial:badge:msg:{$user->id}", 45,
-                fn () => \App\Models\Message::query()
+            $unreadMessages = Cache::remember("zocial:badge:msg:{$user->id}", 45,
+                fn () => Message::query()
                     ->whereIn('conversation_id', $user->conversations()->select('conversations.id'))
                     ->where('sender_id', '!=', $user->id)
                     ->whereNull('read_at')

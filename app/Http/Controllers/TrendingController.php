@@ -11,9 +11,7 @@ use Inertia\Response;
 /** TASK-143: /trending — fuller list of posts by 24 h engagement velocity. */
 class TrendingController extends Controller
 {
-    public function __construct(private readonly TrendingService $trending)
-    {
-    }
+    public function __construct(private readonly TrendingService $trending) {}
 
     public function index(Request $request): Response
     {

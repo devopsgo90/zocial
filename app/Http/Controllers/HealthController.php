@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\Storage;
 
@@ -36,7 +37,7 @@ class HealthController extends Controller
             'queue' => $this->guard(function () {
                 // Reaching the broker is enough for the probe; depth is
                 // reported as a plain count, never as an error object.
-                return is_int(\Illuminate\Support\Facades\Queue::size('default'));
+                return is_int(Queue::size('default'));
             }),
         ];
 

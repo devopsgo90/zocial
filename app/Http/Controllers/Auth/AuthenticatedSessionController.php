@@ -8,6 +8,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class AuthenticatedSessionController extends Controller
@@ -21,7 +22,7 @@ class AuthenticatedSessionController extends Controller
         if (! Auth::attempt(['email' => $credentials['email'], 'password' => $credentials['password'], 'is_active' => true], $remember)) {
             $trashed = User::onlyTrashed()->where('email', $credentials['email'])->first();
 
-            if ($trashed && \Illuminate\Support\Facades\Hash::check($credentials['password'], $trashed->password)) {
+            if ($trashed && Hash::check($credentials['password'], $trashed->password)) {
                 $trashed->restore();
                 Auth::login($trashed, $remember);
                 $request->session()->regenerate();

@@ -14,9 +14,7 @@ class FriendRequestReceived extends ZocialNotification
         return $this->sender->id;
     }
 
-    public function __construct(public User $sender, public Friendship $friendship)
-    {
-    }
+    public function __construct(public User $sender, public Friendship $friendship) {}
 
     /** @return array<string, mixed> */
     public function toDatabase(object $notifiable): array

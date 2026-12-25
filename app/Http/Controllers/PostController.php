@@ -13,7 +13,6 @@ use App\Services\StatsCache;
 use App\Services\TrendingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -23,8 +22,7 @@ class PostController extends Controller
         private readonly PostService $posts,
         private readonly FeedService $feed,
         private readonly TrendingService $trending,
-    ) {
-    }
+    ) {}
 
     public function index(Request $request): Response
     {

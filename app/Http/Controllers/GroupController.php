@@ -12,6 +12,7 @@ use App\Models\Post;
 use App\Models\User;
 use App\Services\GroupService;
 use App\Services\MediaService;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -28,8 +29,7 @@ class GroupController extends Controller
     public function __construct(
         private readonly GroupService $groups,
         private readonly MediaService $media,
-    ) {
-    }
+    ) {}
 
     /** TASK-140: discovery listing — public groups, search + category filter, My Groups tab. */
     public function index(Request $request): Response
@@ -363,7 +363,7 @@ class GroupController extends Controller
 
     private function groupPage(iterable $groups, User $me): array
     {
-        $items = $groups instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator ? $groups->items() : $groups;
+        $items = $groups instanceof LengthAwarePaginator ? $groups->items() : $groups;
         $ids = collect($items)->pluck('id')->all();
 
         $mine = DB::table('group_members')->whereIn('group_id', $ids)
@@ -378,7 +378,7 @@ class GroupController extends Controller
         $request = request();
         $data = collect($items)->map(fn ($g) => (new GroupResource($g->load('creator')))->additional(['mine' => $mine])->toArray($request))->all();
 
-        if ($groups instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator) {
+        if ($groups instanceof LengthAwarePaginator) {
             return [
                 'data' => $data,
                 'current_page' => $groups->currentPage(),

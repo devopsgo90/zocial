@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -11,8 +12,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Cache;
 use Laravel\Sanctum\HasApiTokens;
 
 #[Fillable([
@@ -92,15 +93,14 @@ class User extends Authenticatable implements MustVerifyEmail
     public function friendIds(): array
     {
         // TASK-155: hot list — cached 5 min; FriendService flushes on every graph change.
-        return \Illuminate\Support\Facades\Cache::remember("zocial:friends:{$this->id}", 300, fn () =>
-            Friendship::query()
-                ->where('status', Friendship::STATUS_ACCEPTED)
-                ->where(fn ($q) => $q->where('sender_id', $this->id)->orWhere('receiver_id', $this->id))
-                ->get(['sender_id', 'receiver_id'])
-                ->map(fn (Friendship $f) => $f->sender_id === $this->id ? $f->receiver_id : $f->sender_id)
-                ->unique()
-                ->values()
-                ->all()
+        return Cache::remember("zocial:friends:{$this->id}", 300, fn () => Friendship::query()
+            ->where('status', Friendship::STATUS_ACCEPTED)
+            ->where(fn ($q) => $q->where('sender_id', $this->id)->orWhere('receiver_id', $this->id))
+            ->get(['sender_id', 'receiver_id'])
+            ->map(fn (Friendship $f) => $f->sender_id === $this->id ? $f->receiver_id : $f->sender_id)
+            ->unique()
+            ->values()
+            ->all()
         );
     }
 

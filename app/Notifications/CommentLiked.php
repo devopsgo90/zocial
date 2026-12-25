@@ -14,9 +14,7 @@ class CommentLiked extends ZocialNotification
         return $this->liker->id;
     }
 
-    public function __construct(public User $liker, public Comment $comment)
-    {
-    }
+    public function __construct(public User $liker, public Comment $comment) {}
 
     /** @return array<string, mixed> */
     public function toDatabase(object $notifiable): array

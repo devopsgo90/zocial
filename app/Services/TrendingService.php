@@ -16,6 +16,7 @@ use Illuminate\Support\Facades\DB;
 class TrendingService
 {
     private const WINDOW_ENGAGEMENT = 86400;  // last 24 h of activity
+
     private const WINDOW_AGE = 172800;        // posts younger than 48 h
 
     /** @return array<int, array{post_id: int, score: int}> */

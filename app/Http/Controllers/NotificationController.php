@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Message;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -69,10 +71,10 @@ class NotificationController extends Controller
         $me = $request->user();
 
         return response()->json([
-            'notifications' => \Illuminate\Support\Facades\Cache::remember("zocial:badge:notif:{$me->id}", 45,
+            'notifications' => Cache::remember("zocial:badge:notif:{$me->id}", 45,
                 fn () => $me->notifications()->whereNull('read_at')->count()),
-            'messages' => \Illuminate\Support\Facades\Cache::remember("zocial:badge:msg:{$me->id}", 45,
-                fn () => \App\Models\Message::query()
+            'messages' => Cache::remember("zocial:badge:msg:{$me->id}", 45,
+                fn () => Message::query()
                     ->whereIn('conversation_id', $me->conversations()->select('conversations.id'))
                     ->where('sender_id', '!=', $me->id)
                     ->whereNull('read_at')
@@ -91,7 +93,7 @@ class NotificationController extends Controller
             $notification->markAsRead();
         }
 
-        \Illuminate\Support\Facades\Cache::forget("zocial:badge:notif:{$request->user()->id}"); // TASK-155
+        Cache::forget("zocial:badge:notif:{$request->user()->id}"); // TASK-155
 
         return response()->json([
             'id' => $notification->id,
@@ -113,7 +115,7 @@ class NotificationController extends Controller
             }
         });
 
-        \Illuminate\Support\Facades\Cache::forget("zocial:badge:notif:{$me->id}"); // TASK-155
+        Cache::forget("zocial:badge:notif:{$me->id}"); // TASK-155
 
         if ($request->expectsJson()) {
             return response()->json(['marked' => $count]);

@@ -14,9 +14,7 @@ use Illuminate\Support\Facades\DB;
 
 class FollowController extends Controller
 {
-    public function __construct(private readonly FriendService $friends)
-    {
-    }
+    public function __construct(private readonly FriendService $friends) {}
 
     /** TASK-110: follow (idempotent). */
     public function store(Request $request, User $user): JsonResponse|RedirectResponse

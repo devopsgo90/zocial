@@ -10,6 +10,7 @@ use App\Models\Post;
 use App\Services\FriendService;
 use App\Services\TrendingService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -22,8 +23,7 @@ class ExploreController extends Controller
     public function __construct(
         private readonly TrendingService $trending,
         private readonly FriendService $friends,
-    ) {
-    }
+    ) {}
 
     public function __invoke(Request $request): Response
     {
@@ -38,7 +38,7 @@ class ExploreController extends Controller
             ->limit(6)->get();
 
         $groupIds = $groups->pluck('id')->all();
-        $mine = \Illuminate\Support\Facades\DB::table('group_members')
+        $mine = DB::table('group_members')
             ->whereIn('group_id', $groupIds)->where('user_id', $me->id)->where('status', 'approved')
             ->pluck('role', 'group_id')->all();
 

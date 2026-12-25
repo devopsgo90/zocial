@@ -5,13 +5,10 @@ namespace App\Http\Controllers;
 use App\Http\Requests\SharePostRequest;
 use App\Models\Post;
 use App\Models\Share;
-use App\Models\UserSettings;
 use App\Notifications\PostShared;
 use App\Services\Notifier;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
 
 class PostShareController extends Controller
 {

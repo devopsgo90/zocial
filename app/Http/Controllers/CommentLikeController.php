@@ -7,12 +7,13 @@ use App\Models\Like;
 use App\Notifications\CommentLiked;
 use App\Services\Notifier;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class CommentLikeController extends Controller
 {
     /** TASK-115: toggle like on a comment — same polymorphic system as posts. */
-    public function store(\Illuminate\Http\Request $request, Comment $comment): JsonResponse
+    public function store(Request $request, Comment $comment): JsonResponse
     {
         $this->authorize('like', $comment);
         $user = $request->user();

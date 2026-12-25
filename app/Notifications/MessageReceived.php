@@ -10,9 +10,7 @@ class MessageReceived extends ZocialNotification
 {
     public string $pref = 'notify_messages';
 
-    public function __construct(public User $sender, public Message $message, public Conversation $conversation)
-    {
-    }
+    public function __construct(public User $sender, public Message $message, public Conversation $conversation) {}
 
     public function actorId(): int
     {

@@ -13,9 +13,7 @@ use Illuminate\Http\Request;
 
 class FriendRequestController extends Controller
 {
-    public function __construct(private readonly FriendService $friends)
-    {
-    }
+    public function __construct(private readonly FriendService $friends) {}
 
     /** TASK-104: send a friend request (JSON from cards, form from profile). */
     public function store(SendFriendRequestRequest $request): JsonResponse|RedirectResponse

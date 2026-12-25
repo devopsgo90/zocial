@@ -3,6 +3,7 @@
 namespace App\Events;
 
 use App\Models\User;
+use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Foundation\Events\Dispatchable;
@@ -17,9 +18,7 @@ class NotificationCreated implements ShouldBroadcastNow
 {
     use Dispatchable, SerializesModels;
 
-    public function __construct(public User $recipient)
-    {
-    }
+    public function __construct(public User $recipient) {}
 
     public static function dispatch(User $recipient): void
     {
@@ -28,7 +27,7 @@ class NotificationCreated implements ShouldBroadcastNow
         }
     }
 
-    /** @return array<int, \Illuminate\Broadcasting\Channel> */
+    /** @return array<int, Channel> */
     public function broadcastOn(): array
     {
         return [new PrivateChannel('user.'.$this->recipient->id)];

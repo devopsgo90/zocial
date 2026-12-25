@@ -14,9 +14,7 @@ class CommentReplied extends ZocialNotification
         return $this->replier->id;
     }
 
-    public function __construct(public User $replier, public Comment $reply, public Comment $parent)
-    {
-    }
+    public function __construct(public User $replier, public Comment $reply, public Comment $parent) {}
 
     /** @return array<string, mixed> */
     public function toDatabase(object $notifiable): array

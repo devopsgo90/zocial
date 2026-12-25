@@ -11,7 +11,9 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 class Report extends Model
 {
     public const STATUS_PENDING = 'pending';
+
     public const STATUS_REVIEWED = 'reviewed';
+
     public const STATUS_RESOLVED = 'resolved';
 
     protected function casts(): array

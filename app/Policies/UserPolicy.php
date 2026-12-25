@@ -11,9 +11,7 @@ use App\Services\FriendService;
  */
 class UserPolicy
 {
-    public function __construct(private readonly FriendService $friends)
-    {
-    }
+    public function __construct(private readonly FriendService $friends) {}
 
     /** DM thread may be opened: active target, not self, no block either way. */
     public function start(User $actor, User $target): bool

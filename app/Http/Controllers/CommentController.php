@@ -10,7 +10,6 @@ use App\Notifications\CommentReplied;
 use App\Notifications\PostCommented;
 use App\Services\Notifier;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class CommentController extends Controller

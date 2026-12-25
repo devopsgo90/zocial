@@ -6,18 +6,18 @@ use App\Http\Resources\PersonResource;
 use App\Models\Friendship;
 use App\Models\User;
 use App\Services\FriendService;
+use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class FriendController extends Controller
 {
-    public function __construct(private readonly FriendService $friends)
-    {
-    }
+    public function __construct(private readonly FriendService $friends) {}
 
     /** TASK-108: my friends grid (search/filter + pagination). */
     public function index(Request $request): Response
@@ -73,7 +73,7 @@ class FriendController extends Controller
             ->latest('created_at')
             ->get();
 
-        $pack = function (\Illuminate\Support\Collection $items, string $rel) use ($me) {
+        $pack = function (Collection $items, string $rel) use ($me) {
             $ids = $items->map(fn (Friendship $f) => $f->{$rel}->id)->all();
             $state = $this->buildState($me, $ids);
 
@@ -156,7 +156,7 @@ class FriendController extends Controller
     }
 
     /** Flatten paginated PersonResources to plain arrays (no nested {data:...} wrapper). */
-    private function people(\Illuminate\Contracts\Pagination\Paginator $paginator, array $state): array
+    private function people(Paginator $paginator, array $state): array
     {
         $request = request();
 
@@ -165,4 +165,3 @@ class FriendController extends Controller
             ->all();
     }
 }
-

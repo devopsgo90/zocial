@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Group;
+use App\Models\PostMedium;
 use App\Services\MediaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -9,9 +11,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class MediaController extends Controller
 {
-    public function __construct(private readonly MediaService $media)
-    {
-    }
+    public function __construct(private readonly MediaService $media) {}
 
     /**
      * Stream a private media file. Authentication required; visibility rules
@@ -26,20 +26,20 @@ class MediaController extends Controller
 
         // Posts media: only viewers allowed to see the post can see its files.
         if (str_starts_with($path, 'posts/') || str_starts_with($path, 'groups/')) {
-            $ownedByVisiblePost = \App\Models\PostMedium::query()
+            $ownedByVisiblePost = PostMedium::query()
                 ->where('file_path', $path)
                 ->orWhere('thumbnail_path', $path)
                 ->whereHas('post', fn ($q) => $q->visibleTo($request->user()))
                 ->exists();
 
             $isGroupCover = str_starts_with($path, 'groups/')
-                && \App\Models\Group::where('cover_photo_path', $path)->orWhere('avatar_path', $path)->exists();
+                && Group::where('cover_photo_path', $path)->orWhere('avatar_path', $path)->exists();
 
             abort_unless($ownedByVisiblePost || $isGroupCover, 404);
         }
 
         $disk = Storage::disk('media');
-        $mime = app(\App\Services\MediaService::class)->mimeForPath($path); // TASK-150/157: deterministic, path-derived
+        $mime = app(MediaService::class)->mimeForPath($path); // TASK-150/157: deterministic, path-derived
 
         return $disk->response($path, basename($path), [
             'Content-Type' => $mime,

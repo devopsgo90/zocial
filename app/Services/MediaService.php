@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Gd\Driver;
@@ -143,7 +144,7 @@ class MediaService
         foreach ($allowed as $prefix) {
             if (str_starts_with($relative, $prefix)
                 && ! str_contains($relative, '..')
-                && ! str_contains($relative, "//")) {
+                && ! str_contains($relative, '//')) {
                 return true;
             }
         }
@@ -180,7 +181,7 @@ class MediaService
      */
     public function videoPoster(string $sourceRelative, int $atSecond = 1): ?string
     {
-        $ffmpeg = trim(\Illuminate\Support\Facades\Process::path('ffmpeg') ?? '') ?: '/usr/bin/ffmpeg';
+        $ffmpeg = trim(Process::path('ffmpeg') ?? '') ?: '/usr/bin/ffmpeg';
 
         if (! is_executable($ffmpeg) || ! Storage::disk('media')->exists($sourceRelative)) {
             return null;
@@ -189,7 +190,7 @@ class MediaService
         $poster = preg_replace('/\.[a-z0-9]+\z/i', '-poster.jpg', $sourceRelative); // ffmpeg: jpg universally supported
         $source = Storage::disk('media')->path($sourceRelative);
 
-        \Illuminate\Support\Facades\Process::forever()
+        Process::forever()
             ->run([$ffmpeg, '-y', '-ss', (string) $atSecond, '-i', $source, '-frames:v', '1', '-vf', 'scale=600:-2', $poster])
             ->ignore();
 

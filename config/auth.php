@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\OwnerAccount;
 use App\Models\User;
 
 return [
@@ -42,6 +43,14 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // Owner Admin Portal (ADM-03/ADM-05): a dedicated session guard over
+        // owner_accounts. The default `web` guard is untouched, and no
+        // `users` row can ever authenticate here.
+        'owner' => [
+            'driver' => 'session',
+            'provider' => 'owner_accounts',
+        ],
     ],
 
     /*
@@ -65,6 +74,11 @@ return [
         'users' => [
             'driver' => 'eloquent',
             'model' => env('AUTH_MODEL', User::class),
+        ],
+
+        'owner_accounts' => [
+            'driver' => 'eloquent',
+            'model' => OwnerAccount::class,
         ],
 
         // 'users' => [

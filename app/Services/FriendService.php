@@ -53,7 +53,7 @@ class FriendService
      * Batch mutual-friend counts for a list of users.
      *
      * @param  array<int, int>  $userIds
-     * @return array<int, int>  userId => mutual count
+     * @return array<int, int> userId => mutual count
      */
     public function mutualCounts(User $me, array $userIds): array
     {
@@ -147,7 +147,7 @@ class FriendService
      * Send (or re-send) a friend request.
      *
      * @return array{status: string, friendship?: Friendship}
-     *         status: created | already_friends | already_sent | pending_from_them | invalid
+     *                                                        status: created | already_friends | already_sent | pending_from_them | invalid
      */
     public function send(User $from, User $to): array
     {
@@ -412,10 +412,10 @@ class FriendService
     public function blockedEitherWay(User $a, User $b): bool
     {
         return DB::table('blocked_users')
-                ->where(fn ($q) => $q
-                    ->where(['blocker_id' => $a->id, 'blocked_id' => $b->id])
-                    ->orWhere(['blocker_id' => $b->id, 'blocked_id' => $a->id]))
-                ->exists();
+            ->where(fn ($q) => $q
+                ->where(['blocker_id' => $a->id, 'blocked_id' => $b->id])
+                ->orWhere(['blocker_id' => $b->id, 'blocked_id' => $a->id]))
+            ->exists();
     }
 
     /* ------------------------------------------------------------------

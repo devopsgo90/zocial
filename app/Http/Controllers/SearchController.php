@@ -29,9 +29,7 @@ class SearchController extends Controller
 {
     private const TYPES = ['all', 'people', 'posts', 'groups'];
 
-    public function __construct(private readonly FriendService $friends)
-    {
-    }
+    public function __construct(private readonly FriendService $friends) {}
 
     public function index(Request $request): Response
     {

@@ -6,6 +6,7 @@ use App\Events\NotificationCreated;
 use App\Models\User;
 use App\Models\UserSettings;
 use App\Notifications\ZocialNotification;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Single delivery funnel for every in-app notification (TASK-127).
@@ -31,7 +32,7 @@ class Notifier
         $recipient->notify($notification);
 
         // TASK-155: unread badge is stale the moment a notification lands.
-        \Illuminate\Support\Facades\Cache::forget("zocial:badge:notif:{$recipient->id}");
+        Cache::forget("zocial:badge:notif:{$recipient->id}");
 
         NotificationCreated::dispatch($recipient);
     }

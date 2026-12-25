@@ -13,9 +13,7 @@ class NewFollower extends ZocialNotification
         return $this->follower->id;
     }
 
-    public function __construct(public User $follower)
-    {
-    }
+    public function __construct(public User $follower) {}
 
     /** @return array<string, mixed> */
     public function toDatabase(object $notifiable): array

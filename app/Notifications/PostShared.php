@@ -9,9 +9,7 @@ class PostShared extends ZocialNotification
 {
     public string $pref = 'notify_shares';
 
-    public function __construct(public User $sharer, public Post $share)
-    {
-    }
+    public function __construct(public User $sharer, public Post $share) {}
 
     public function actorId(): int
     {

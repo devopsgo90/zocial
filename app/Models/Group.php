@@ -8,7 +8,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\Pivot;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 #[Fillable(['name', 'slug', 'description', 'avatar_path', 'cover_photo_path', 'privacy', 'category', 'creator_id', 'members_count'])]
 class Group extends Model
@@ -16,6 +18,7 @@ class Group extends Model
     use HasFactory, SoftDeletes;
 
     public const PRIVACY_PUBLIC = 'public';
+
     public const PRIVACY_PRIVATE = 'private';
 
     /** TASK-140: fixed category vocabulary for the discovery filter. */
@@ -25,8 +28,11 @@ class Group extends Model
     ];
 
     public const ROLE_OWNER = 'owner';
+
     public const ROLE_ADMIN = 'admin';
+
     public const ROLE_MODERATOR = 'moderator';
+
     public const ROLE_MEMBER = 'member';
 
     public const ADMIN_ROLES = [self::ROLE_OWNER, self::ROLE_ADMIN];
@@ -42,7 +48,7 @@ class Group extends Model
 
     public static function makeSlug(string $name): string
     {
-        $base = \Illuminate\Support\Str::slug($name);
+        $base = Str::slug($name);
         $slug = $base;
         $i = 1;
         while (static::withTrashed()->where('slug', $slug)->exists()) {
@@ -78,7 +84,7 @@ class Group extends Model
         return $this->hasMany(Post::class);
     }
 
-    public function membershipFor(User $user): ?\Illuminate\Database\Eloquent\Relations\Pivot
+    public function membershipFor(User $user): ?Pivot
     {
         return $this->members()->whereKey($user->id)->first()?->pivot;
     }

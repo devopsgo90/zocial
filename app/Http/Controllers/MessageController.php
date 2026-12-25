@@ -13,6 +13,7 @@ use App\Services\Notifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -134,7 +135,7 @@ class MessageController extends Controller
             ->where('sender_id', '!=', $me->id)
             ->whereNull('read_at')
             ->update(['read_at' => now()]);
-        \Illuminate\Support\Facades\Cache::forget("zocial:badge:msg:{$me->id}"); // TASK-155
+        Cache::forget("zocial:badge:msg:{$me->id}"); // TASK-155
 
         return Inertia::render('Messages/Show', [
             'conversation' => $this->conversationPayload($conversation, $me),
@@ -192,9 +193,9 @@ class MessageController extends Controller
 
         // TASK-155: recipient's unread-message badge just changed.
         if ($recipient && $recipient->id !== $me->id) {
-            \Illuminate\Support\Facades\Cache::forget("zocial:badge:msg:{$recipient->id}");
+            Cache::forget("zocial:badge:msg:{$recipient->id}");
         }
-        \Illuminate\Support\Facades\Cache::forget("zocial:badge:msg:{$me->id}");
+        Cache::forget("zocial:badge:msg:{$me->id}");
 
         // Notify once per unread burst: skip while earlier unread pings wait.
         if ($recipient && $recipient->id !== $me->id) {
@@ -238,7 +239,7 @@ class MessageController extends Controller
             ->whereNull('read_at')
             ->update(['read_at' => now()]);
 
-        \Illuminate\Support\Facades\Cache::forget("zocial:badge:msg:{$me->id}"); // TASK-155
+        Cache::forget("zocial:badge:msg:{$me->id}"); // TASK-155
 
         return response()->json(['marked' => $n]);
     }

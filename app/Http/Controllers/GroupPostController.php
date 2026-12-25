@@ -6,7 +6,6 @@ use App\Http\Requests\StoreGroupPostRequest;
 use App\Models\Group;
 use App\Services\PostService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 
 /**
  * TASK-139: posting inside a group. Members-only (GroupPolicy::post);
@@ -14,9 +13,7 @@ use Illuminate\Http\Request;
  */
 class GroupPostController extends Controller
 {
-    public function __construct(private readonly PostService $posts)
-    {
-    }
+    public function __construct(private readonly PostService $posts) {}
 
     public function store(StoreGroupPostRequest $request, Group $group): RedirectResponse
     {

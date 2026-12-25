@@ -6,7 +6,6 @@ use App\Models\PostMedium;
 use App\Services\MediaService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Generates photo thumbnails (150/600/1200) and extracts a video preview
@@ -16,9 +15,7 @@ class GenerateMediaVariants implements ShouldQueue
 {
     use Queueable;
 
-    public function __construct(public int $postMediumId)
-    {
-    }
+    public function __construct(public int $postMediumId) {}
 
     public function handle(MediaService $media): void
     {

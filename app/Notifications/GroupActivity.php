@@ -16,8 +16,7 @@ class GroupActivity extends ZocialNotification
         public Group $group,
         public string $kind = 'group_activity',
         public string $excerpt = 'group activity',
-    ) {
-    }
+    ) {}
 
     public function actorId(): int
     {

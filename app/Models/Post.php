@@ -3,20 +3,23 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Database\Eloquent\Builder;
 
 #[Fillable(['user_id', 'group_id', 'type', 'content', 'visibility', 'edited_at', 'shared_post_id'])]
-class Post extends \Illuminate\Database\Eloquent\Model
+class Post extends Model
 {
     use HasFactory, SoftDeletes;
 
     public const VISIBILITY_PUBLIC = 'public';
+
     public const VISIBILITY_FRIENDS = 'friends';
+
     public const VISIBILITY_PRIVATE = 'private';
 
     protected function casts(): array
