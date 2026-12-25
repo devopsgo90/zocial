@@ -91,6 +91,9 @@ class TwoFactorController extends Controller
         }
 
         if ($owner->two_factor_confirmed_at !== null) {
+            // Pending session but account already confirmed (e.g. re-post to
+            // enroll): resumes the login — audit it like any other success.
+            AuditLogger::record('owner.login', $owner, 'owner', null, ['method' => 'enroll_resume']);
             Auth::guard('owner')->login($owner, false);
             $request->session()->regenerate();
 
@@ -117,6 +120,9 @@ class TwoFactorController extends Controller
         }
 
         if ($owner->two_factor_confirmed_at !== null) {
+            // Pending session but account already confirmed (e.g. re-post to
+            // enroll): resumes the login — audit it like any other success.
+            AuditLogger::record('owner.login', $owner, 'owner', null, ['method' => 'enroll_resume']);
             Auth::guard('owner')->login($owner, false);
             $request->session()->regenerate();
 
@@ -181,6 +187,8 @@ class TwoFactorController extends Controller
 
         if ($owner->two_factor_secret === null
             || ! app(TwoFactorService::class)->verifyCode($owner->two_factor_secret, $data['code'])) {
+            AuditLogger::record('owner.2fa_regenerate.failed', $owner, 'owner', null, ['reason' => 'invalid_code']);
+
             return back()->withErrors(['code' => 'That code is not valid.']);
         }
 

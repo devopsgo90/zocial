@@ -23,14 +23,19 @@ class AuditLogger
         int|string|null $targetId = null,
         array $metadata = [],
     ): AdminAuditLog {
+        $request = request();
+
         return AdminAuditLog::create([
             'owner_id' => $owner?->id,
             'action' => $action,
             'target_type' => $targetType ?: null,
             'target_id' => $targetId,
             'metadata' => $metadata ?: null,
-            'ip' => request()->ip(),
-            'user_agent' => Str::limit((string) request()->userAgent(), 255),
+            // Hard cut: Str::limit() would append an ellipsis and exceed the
+            // varchar(255) column → 500 on the audit insert (e.g. long UA on
+            // failed login). Cap to the exact column size, no ellipsis.
+            'ip' => mb_substr((string) $request->ip(), 0, 45),
+            'user_agent' => mb_substr((string) $request->userAgent(), 0, 255),
         ]);
     }
 }
