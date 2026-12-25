@@ -7,7 +7,14 @@ import path from 'node:path';
 export default defineConfig({
     plugins: [
         laravel({
-            input: ['resources/css/app.css', 'resources/js/app.tsx'],
+            input: [
+                'resources/css/app.css',
+                'resources/js/app.tsx',
+                // TASK-207: separate admin console entry — built as its own
+                // manifest entry so the user-site bundle never references it.
+                'resources/css/admin.css',
+                'resources/js/admin.tsx',
+            ],
             refresh: true,
         }),
         react(),

@@ -50,7 +50,9 @@ class OwnerLoginTest extends TestCase
 
     public function test_login_page_is_reachable_on_admin_host_only(): void
     {
-        $this->get('http://'.config('admin.domain').'/login')->assertOk()->assertSee('Owner sign in');
+        $this->get('http://'.config('admin.domain').'/login')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('Admin/Login')->where('title', 'Sign in'));
         $this->post('http://127.0.0.1:8100/login', ['email' => self::EMAIL, 'password' => self::PASSWORD])
             ->assertNotFound();
     }

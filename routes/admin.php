@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\TwoFactorController;
 use App\Http\Middleware\EnsureOwner;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Inertia\Inertia;
 
 /*
 |--------------------------------------------------------------------------
@@ -40,7 +41,8 @@ Route::middleware(['auth:owner', EnsureOwner::class])->group(function (): void {
     // admin endpoint besides the login/2fa entry pages).
     Route::get('/ping', fn () => ['pong' => true, 'guard' => auth('owner')->check()])->name('ping');
 
-    Route::get('/dashboard', fn () => view('admin.dashboard'))->name('dashboard');
+    // TASK-207: Inertia console shell placeholder (dashboard widgets: TASK-216).
+    Route::get('/dashboard', fn () => Inertia::render('Admin/Dashboard', ['title' => 'Dashboard']))->name('dashboard');
 
     // TASK-204: recovery codes — display once (fresh session flag), dismiss,
     // and regenerate (re-entering a current TOTP code is required).

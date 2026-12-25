@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Models\Message;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
 
@@ -14,6 +15,20 @@ class HandleInertiaRequests extends Middleware
      * The root template that is loaded on the first page visit.
      */
     protected $rootView = 'app';
+
+    /**
+     * TASK-207: the owner console runs on its own host with its own root
+     * view (admin.app) and entry (admin.tsx); everything else keeps 'app'.
+     */
+    public function rootView(Request $request): string
+    {
+        return $this->isAdminHost($request) ? 'admin.app' : $this->rootView;
+    }
+
+    private function isAdminHost(Request $request): bool
+    {
+        return $request->getHost() === (string) config('admin.domain');
+    }
 
     /**
      * Determine the current asset version.
@@ -30,7 +45,14 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        $isAdmin = $this->isAdminHost($request);
+
+        // The owner guard (admin host) shares the session machinery but is
+        // not a social user — never run user notifications/badges for it.
         $user = $request->user();
+        if ($user === null && $isAdmin) {
+            $user = Auth::guard('owner')->user();
+        }
         $isSocialUser = $user instanceof User;
 
         // The owner guard (admin host) shares the session machinery but is
@@ -55,8 +77,11 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $user
-                    ? $user->only('id', 'name', 'username', 'email') + ['avatar_url' => $user->avatar_url]
+                    ? ($isSocialUser
+                        ? $user->only('id', 'name', 'username', 'email') + ['avatar_url' => $user->avatar_url]
+                        : $user->only('id', 'name', 'email'))
                     : null,
+                'is_owner' => $isAdmin && $user !== null,
             ],
             'unreadNotifications' => $unread,
             'unreadMessages' => $unreadMessages,
@@ -65,6 +90,7 @@ class HandleInertiaRequests extends Middleware
                 'error' => fn () => $request->session()->get('error'),
                 'info' => fn () => $request->session()->get('info'),
             ],
+            ...($isAdmin ? ['csrfToken' => $request->session()->token()] : []),
         ];
     }
 }

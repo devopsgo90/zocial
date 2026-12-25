@@ -77,6 +77,14 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;
             }
 
+            // TASK-207: the admin console has its own root view (admin.app)
+            // and entry chunk; framework error pages stay default there so
+            // site-entry components (Errors/Generic) never render on the
+            // admin host.
+            if ($request->getHost() === (string) config('admin.domain')) {
+                return null;
+            }
+
             // Let the framework's dedicated renderers handle these first:
             // validation redirects back with errors, authorization becomes
             // a 403, authentication redirects guests. Without this they get

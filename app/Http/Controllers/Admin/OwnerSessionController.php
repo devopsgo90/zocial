@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
 
 /**
  * ADM-04/ADM-07/ADM-11: owner login with mandatory TOTP/recovery verification
@@ -24,7 +25,13 @@ class OwnerSessionController extends Controller
 {
     public function show()
     {
-        return view('admin.login');
+        return Inertia::render('Admin/Login', [
+            'title' => 'Sign in',
+            // Task-207: the React login page renders these as form props
+            // (regular form POST → back() → GET /login).
+            'errors' => session('errors')?->toArray(),
+            'old' => session('_old_input'),
+        ]);
     }
 
     public function store(Request $request): RedirectResponse

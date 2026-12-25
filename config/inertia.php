@@ -12,6 +12,9 @@ return [
         'ensure_pages_exist' => true,
         'paths' => [
             resource_path('js/Pages'),
+            // TASK-207: console pages (kept out of js/Pages so the user-site
+            // entry's page glob never bundles them).
+            resource_path('js/console/Pages'),
         ],
         'extensions' => [
             'tsx',
