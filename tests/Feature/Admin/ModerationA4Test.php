@@ -331,6 +331,51 @@ class ModerationA4Test extends TestCase
             ->assertInertia(fn ($page) => $page->component('Admin/Moderation/Settings')->has('settings'));
     }
 
+    /**
+     * Regression for the live production 500s (2026-12-25): the index
+     * eager-loaded 'moderatable.media' — a relation that only exists on Post,
+     * so any tab containing a Comment row threw RelationNotFoundException —
+     * and excerpt() used Str without importing it, exploding on the first
+     * populated row. The empty-tab test above cannot see either.
+     */
+    public function test_moderation_index_and_show_render_populated_mixed_tabs(): void
+    {
+        Storage::fake('media');
+
+        $author = User::factory()->create(['email_verified_at' => now()]);
+        $commenter = User::factory()->create(['email_verified_at' => now()]);
+        $cleanPost = Post::factory()->for($author, 'user')->create([
+            'content' => 'target for a rude comment',
+            'visibility' => 'public',
+        ]);
+
+        // Flagged post WITH media (media hold-for-review path).
+        $this->actingAs($author)->post('/posts', [
+            'content' => 'media pending review',
+            'visibility' => 'public',
+            'photos' => [UploadedFile::fake()->image('x.jpg', 300, 200)],
+        ])->assertRedirect();
+
+        // Flagged comment (no media relation at all).
+        $this->actingAs($commenter)->post('/posts/'.$cleanPost->id.'/comments', [
+            'body' => 'bodoh anjing',
+        ])->assertRedirect();
+
+        $this->provisionAndLoginOwner();
+
+        $response = $this->admin('GET', '/moderation?tab=flagged')->assertOk();
+        $items = $this->pageProps($response)['items'];
+        $this->assertCount(2, $items, 'a flagged post and a flagged comment must coexist in the tab');
+
+        $kinds = array_column($items, 'kind');
+        sort($kinds);
+        $this->assertSame(['comment', 'post'], $kinds, 'a flagged post and a flagged comment must both render');
+        foreach ($items as $item) {
+            $this->assertArrayHasKey('excerpt', $item);
+            $this->admin('GET', '/moderation/'.$item['id'])->assertOk();
+        }
+    }
+
     public function test_settings_update_writes_values_and_audits_it(): void
     {
         $this->provisionAndLoginOwner();

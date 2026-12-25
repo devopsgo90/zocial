@@ -12,6 +12,7 @@ use App\Services\Moderation\Category;
 use App\Services\ModerationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -37,7 +38,11 @@ class ModerationController extends Controller
             'rejected' => ContentModeration::where('status', 'rejected')->count(),
         ];
 
-        $items = ContentModeration::with(['moderatable.user', 'moderatable.media'])
+        // NOTE: 'moderatable.media' must NOT be eager-loaded: moderatable is a
+        // morph (Post|Comment) and Comment has no media() relation — the eager
+        // load threw RelationNotFoundException on any tab mixing comments in.
+        // itemPayload lazy-loads media only for Post rows.
+        $items = ContentModeration::with('moderatable.user')
             ->where('status', $tab)
             ->when($type, fn ($q) => $q->where(
                 'moderatable_type',
