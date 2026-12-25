@@ -1846,12 +1846,63 @@ PHASE A2: ADMIN PORTAL — ADMIN AUTHENTICATION AND OWNER AUTHORIZATION
                 untouched (deploy phase A9 — browser smoke of the real admin
                 host needed there, /etc/hosts admin.localhost → dev server).
 
-- [ ] TASK-208: Password change and re-authentication for sensitive actions
+- [x] TASK-208: Password change and re-authentication for sensitive actions
       Phase: A2 — Admin Auth & Owner Authorization
       Priority: P1
       Dependencies: TASK-204
       Criteria: Password change requires current password; 2FA reset/allowlist
                 edits require password confirmation within 10 minutes; audited
+      NOTE (2026-12-25): Implemented via EnsureOwnerReauth middleware
+      (app/Http/Middleware/EnsureOwnerReauth.php) + OwnerPasswordController:
+      a sensitive action passes when session('owner_password_confirmed_at')
+      is inside config('admin.password_reauth_window') (default 600 s = 10
+      min, added to config/admin.php, env ADMIN_PASSWORD_REAUTH_WINDOW);
+      otherwise the request must carry a valid current_password field —
+      the window is recorded on success. Missing/wrong password: generic
+      back() error (never distinguishes), audit owner.password.reauth.failed
+      (reason missing/incorrect), per-owner lockout 5/10 min (owner.password.
+      reauth.locked) mirroring the 2FA challenge lock. Applied to
+      POST /2fa/recovery-codes/regenerate (TOTP code still required —
+      defense in depth) and new POST /2fa/reset. OwnerPasswordController:
+      GET/POST /settings/password — change requires current password (Hash::
+      check on the owner guard; the web-guard 'current_password' rule does
+      not apply), Password::min(8)+confirmed, session regenerate (fixation)
+      + reauth window on success, flash success, 10/900 lockout on wrong
+      current (owner.password.changed.failed / .locked audits); GET/POST
+      /password/reauth standalone confirmation (redirect()->intended, opens
+      window, audits owner.password.reauth source=page). TwoFactorController
+      ::resetTwoFactor: issues a NEW unconfirmed secret + clears codes (forces
+      re-enrollment on next login — unlike artisan zocial:owner:reset-2fa
+      which full-revokes; documented in the action comment), logs out,
+      audits owner.2fa.reset, redirects to /login with success flash the
+      login page now renders. Blade recovery-codes page: regenerate form
+      carries current_password (required only while the window is stale —
+      $requirePassword flag) plus a reset-2FA form; all errors shown.
+      Console UI: Settings nav item now live (/settings/password, was
+      "Soon"); flash success/info banners in AdminLayout + Login page
+      (post-reset notice); Inertia pages Admin/Settings/Password and
+      Admin/Settings/Reauth under resources/js/console/Pages/Admin/Settings/.
+      Allowlist note: the IP allowlist is env/config-based (config
+      admin.ip_allowlist, ADM-12) with NO in-app editing surface yet — any
+      future allowlist-edit route must carry the same EnsureOwnerReauth
+      middleware (documented in the middleware docblock). Tests:
+      OwnerPasswordReauthTest (16: guest denied on all new routes; change
+      requires current password/matching confirmation/rejects <8 chars/locks
+      at 11th attempt; regenerate blocked without password or with wrong
+      password (missing/incorrect reasons audited), succeeds with in-request
+      password or fresh window, 11-min-stale window rejected; reset requires
+      password or fresh window, success logs out, issues new unconfirmed
+      secret and next password login lands on /2fa/enroll (forced
+      re-enrollment), audits asserted incl. lockout; /password/reauth opens
+      the window (subsequent regenerate needs no password) and locks after
+      5 wrong attempts; /settings/password + /password/reauth resolve as
+      Inertia pages with csrfToken + console marker). Updated
+      OwnerTwoFactorTest + AuditLogTest regeneration payloads with
+      current_password (intentional new requirement — old payloads would now
+      be blocked by design). Full suite 259/259 (2209 assertions), vitest
+      36/36, tsc clean, build isolation intact (site entry still zero
+      admin/console chunks). Dev commit 77026c1 on feature/admin-portal,
+      pushed; production code untouched (deploy phase A9).
 
 - [ ] TASK-209: Phase A2 test suite
       Phase: A2 — Admin Auth & Owner Authorization
