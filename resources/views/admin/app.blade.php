@@ -7,8 +7,6 @@
         <meta name="robots" content="noindex, nofollow" />
         <title inertia>{{ config('app.name', 'Zocial') }} Owner Console</title>
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-        <link rel="preconnect" href="https://fonts.bunny.net" />
-        <link href="https://fonts.bunny.net/css?family=inter:400,500,600,700,800&display=swap" rel="stylesheet" />
         @vite(['resources/css/admin.css', 'resources/js/admin.tsx'])
         @inertiaHead
     </head>
