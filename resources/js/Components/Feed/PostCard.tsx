@@ -11,6 +11,7 @@ import ModerationBadge from '@/Components/Feed/ModerationBadge';
 import timeAgo from '@/Utils/timeAgo';
 import type { Post, PostVisibility } from '@/Types';
 import {
+    Bookmark,
     Globe2,
     Lock,
     MessageCircle,
@@ -33,6 +34,7 @@ const visibilityIcon: Record<PostVisibility, typeof Globe2> = {
 export default function PostCard({ post, embedded = false }: { post: Post; embedded?: boolean }) {
     const [liked, setLiked] = useState(post.liked_by_me);
     const [likeCount, setLikeCount] = useState(post.likes_count);
+    const [saved, setSaved] = useState(Boolean(post.saved_by_me)); // TASK-271 (S1)
     const [editing, setEditing] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [sharing, setSharing] = useState(false);
@@ -65,6 +67,25 @@ export default function PostCard({ post, embedded = false }: { post: Post; embed
                 setLiked(prevLiked);
                 setLikeCount(prevCount);
             });
+    }
+
+    // TASK-271 (S1): optimistic bookmark toggle against POST /posts/{id}/save.
+    function toggleSave() {
+        const prev = saved;
+        setSaved(!prev);
+
+        const csrf = document.querySelector('meta[name=csrf-token]')?.getAttribute('content') ?? '';
+
+        fetch('/posts/' + post.id + '/save', {
+            method: 'POST',
+            headers: { 'X-CSRF-TOKEN': csrf, Accept: 'application/json' },
+        })
+            .then((r) => {
+                if (!r.ok) throw new Error('save failed');
+                return r.json();
+            })
+            .then((d: { saved: boolean }) => setSaved(d.saved))
+            .catch(() => setSaved(prev));
     }
 
     const VisIcon = visibilityIcon[post.visibility];
@@ -190,6 +211,19 @@ export default function PostCard({ post, embedded = false }: { post: Post; embed
                         className="flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold text-ink-soft transition hover:bg-accent-soft hover:text-primary-dark"
                     >
                         <Share2 size={17} /> Share
+                    </button>
+                    <button
+                        type="button"
+                        onClick={toggleSave}
+                        aria-pressed={saved}
+                        aria-label={saved ? 'Remove from saved' : 'Save post'}
+                        className={
+                            'flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold transition active:scale-[.97] ' +
+                            (saved ? 'text-primary' : 'text-ink-soft hover:bg-accent-soft hover:text-primary-dark')
+                        }
+                    >
+                        <Bookmark size={17} fill={saved ? 'currentColor' : 'none'} />
+                        {saved ? 'Saved' : 'Save'}
                     </button>
                 </div>
             )}

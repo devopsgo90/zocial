@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Bell, Bookmark, CalendarDays, Clock, Compass, Flag, Lock, Search as SearchIcon, Users, UsersRound } from 'lucide-react';
+import { Bell, Bookmark, Clock, Compass, Flag, Lock, Search as SearchIcon, Users, UsersRound } from 'lucide-react';
 import Avatar from '@/Components/UI/Avatar';
 import type { AuthUser, SharedProps } from '@/Types';
 
@@ -58,16 +58,28 @@ export default function LeftSidebar({ user }: { user: AuthUser }) {
                 <p className="px-3 pb-1.5 text-xs font-bold uppercase tracking-wide text-ink-soft">
                     Shortcuts
                 </p>
+                // TASK-274 (S1): Saved + Recent are live pages now (active
+                // state like the main nav); Events stays out until specced.
                 {[
                     { href: '/saved', label: 'Saved', icon: Bookmark },
-                    { href: '/events', label: 'Events', icon: CalendarDays },
                     { href: '/recent', label: 'Recent', icon: Clock },
-                ].map(({ href, label, icon: Icon }) => (
-                    <Link key={href} href={href} className={`${linkBase} text-ink-soft hover:bg-surface hover:text-primary-dark`}>
-                        <Icon size={20} />
-                        {label}
-                    </Link>
-                ))}
+                ].map(({ href, label, icon: Icon }) => {
+                    const active = isActive(href, current);
+
+                    return (
+                        <Link
+                            key={href}
+                            href={href}
+                            className={`${linkBase} ${
+                                active ? 'bg-accent-soft text-primary-deep' : 'text-ink-soft hover:bg-surface hover:text-primary-dark'
+                            }`}
+                            aria-current={active ? 'page' : undefined}
+                        >
+                            <Icon size={20} className={active ? 'text-primary' : undefined} />
+                            {label}
+                        </Link>
+                    );
+                })}
             </div>
         </nav>
     );

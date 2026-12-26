@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\MorphOne;
@@ -82,6 +83,12 @@ class Post extends Model
     public function shares(): HasMany
     {
         return $this->hasMany(Share::class);
+    }
+
+    /** TASK-271 (S1): bookmarks. Pivot post_saves carries the saved-at stamp. */
+    public function savers(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'post_saves')->withPivot('created_at')->withTimestamps();
     }
 
     public function moderation(): MorphOne

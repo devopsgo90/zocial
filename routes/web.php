@@ -53,6 +53,11 @@ Route::middleware(['auth', ...(config('app.require_email_verification') ? ['veri
     Route::delete('/posts/{post}', [App\Http\Controllers\PostController::class, 'destroy'])->name('posts.destroy');
     Route::post('/posts/{post}/like', [App\Http\Controllers\PostLikeController::class, 'store'])->name('posts.like');
 
+    // TASK-271/272/273 (S1): bookmarks + history pages.
+    Route::post('/posts/{post}/save', [App\Http\Controllers\PostSaveController::class, 'store'])->name('posts.save');
+    Route::get('/saved', [App\Http\Controllers\SavedPostController::class, 'index'])->name('saved.index');
+    Route::get('/recent', [App\Http\Controllers\RecentPostController::class, 'index'])->name('recent.index');
+
     // TASK-243: user-site ad endpoints. Static /ads/serve comes first so the
     // {advertisement} wildcard never shadows it.
     Route::get('/ads/serve', [App\Http\Controllers\Ads\AdServeController::class, 'serve'])->name('ads.serve');

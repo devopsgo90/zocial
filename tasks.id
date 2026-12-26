@@ -2676,11 +2676,85 @@ PHASE A10: ADMIN PORTAL — PRODUCTION DEPLOYMENT
             bash deploy/deploy.sh --rollback 20261226-050205.
 
 
+---
+
+## PHASE S1 — Saved & Recent (user site)
+
+Owner request 2026-12-26: sidebar shortcuts Saved/Events/Recent existed as
+wireframe decoration (wireframes.md:16) with all three routes 404ing in
+production. Decision (approved same day): implement Saved + Recent now as
+a small user-site phase; Events stays hidden until a real spec exists.
+
+- [x] TASK-271: Save/bookmark data + toggle endpoint
+      Phase: S1 — Saved & Recent
+      Priority: P1
+      Dependencies: None
+      Criteria: post_saves pivot (unique user+post, saved-at timestamp),
+                POST /posts/{post}/save idempotent toggle (JSON + form
+                fallback) gated by post view policy, PostResource emits
+                saved_by_me, PostCard shows an optimistic Bookmark button
+
+      NOTE: 2026-12-26 post_saves migration (unique user+post, cascade),
+            Post::savers(), POST /posts/{post}/save toggle behind the view
+            policy (JSON {saved,savers_count}; silent), PostResource
+            saved_by_me, PostCard optimistic Bookmark button with rollback.
+            Covered in SavedRecentTest (10 tests / 51 assertions).
+- [x] TASK-272: /saved page
+      Phase: S1 — Saved & Recent
+      Priority: P1
+      Dependencies: TASK-271
+      Criteria: authenticated listing newest-saved-first, hidden/deleted
+                posts vanish automatically, empty state, pagination,
+                un-save from the card keeps list consistent
+
+      NOTE: 2026-12-26 /saved: visibleTo + correlated-subquery ORDER BY on
+            post_saves.created_at (join variant rejected: ambiguous columns
+            vs visibleTo bare refs), 10/page pager, Saved/Index page with
+            count + empty state. Ordering and hidden-post drop tested.
+- [x] TASK-273: Recently-viewed tracking + /recent page
+      Phase: S1 — Saved & Recent
+      Priority: P1
+      Dependencies: None
+      Criteria: Redis per-user ordered set capped (no new migration),
+                recorded on post detail view for authenticated viewers,
+                /recent renders still-visible posts newest-first with
+                viewed-when labels; own posts not repeated per view;
+                Redis outage degrades to no-op, never a 500
+
+      NOTE: 2026-12-26 RecentViewService on Redis zsets (zocial:recent:{id},
+            cap 50, TTL 30 d, zadd key->now->member phpredis order, Carbon
+            now() for travel-safe tests); recorded in PostController::show;
+            /recent hydrates via visibleTo newest-first with viewed_at
+            stamps and prunes invisible ids. Outage path facade-mocked:
+            page degrades to empty state, never 500. Cap eviction and
+            dedupe-bump asserted.
+- [x] TASK-274: Sidebar wiring + docs
+      Phase: S1 — Saved & Recent
+      Priority: P1
+      Dependencies: TASK-272, TASK-273
+      Criteria: LeftSidebar shortcuts point at the live pages with active
+                state, Events removed until specced, docs/route-map.md and
+                docs/user-guide.md updated
+
+      NOTE: 2026-12-26 LeftSidebar shortcuts -> /saved + /recent with the
+            main-nav active rule; Events link and CalendarDays import
+            removed until specced. docs/route-map.md S1 route table +
+            docs/user-guide.md new section 5 (examples, privacy, Events
+            'not yet'); sections 5-10 renumbered.
+- [ ] TASK-275: Regression + production release
+      Phase: S1 — Saved & Recent
+      Priority: P0
+      Dependencies: TASK-271 through TASK-274
+      Criteria: full PHPUnit + Vitest + tsc + build green; additive
+                migration on prod; smoke /saved /recent live; tracker
+                closed
+
+
 ================================================================================
 SUMMARY
 ================================================================================
 
-Total Tasks:   270  (190 platform, completed + 80 admin portal)
+Total Tasks:   275  (190 platform + 80 admin portal + 5 saved/recent)
 Phase  1: 12 tasks  [x] Completed
 Phase  2: 11 tasks  [x] Completed
 Phase  3: 13 tasks  [x] Completed
@@ -2705,6 +2779,8 @@ Phase  A6:  4 tasks  [x] Completed
 Phase  A7:  5 tasks  [x] Completed
 Phase  A8:  5 tasks  [x] Completed
 Phase  A9:  6 tasks  [x] Completed
+
 Phase A10:  8 tasks  [~] In progress (6/8; 269 waiting owner click-through, 270 = 24h watch scheduled 2026-12-27 06:10 UTC)
+Phase  S1:  5 tasks  [~] In progress (4/5, 275 = release)
 
 ================================================================================

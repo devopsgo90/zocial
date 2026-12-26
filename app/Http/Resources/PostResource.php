@@ -32,6 +32,12 @@ class PostResource extends JsonResource
                     ? $post->likes->contains(fn ($l) => $l->user_id === $user->id)
                     : $post->likes()->where('user_id', $user->id)->exists()
                 : false,
+            // TASK-271 (S1): bookmark state for the PostCard save button.
+            'saved_by_me' => $user
+                ? $post->relationLoaded('savers')
+                    ? $post->savers->contains(fn ($s) => $s->id === $user->id)
+                    : $post->savers()->where('users.id', $user->id)->exists()
+                : false,
             'created_at' => $post->created_at?->toIso8601String(),
             'updated_at' => $post->updated_at?->toIso8601String(),
             'edited_at' => $post->edited_at?->toIso8601String(),

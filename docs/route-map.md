@@ -178,3 +178,16 @@ else; nothing else answers on that host). Stack: `owner.session`, `web`,
 | GET | /ads/{advertisement}/media | ads.media | only while running |
 | GET | /ads/{advertisement}/impression | ads.impression | beacon, 30-min dedupe, throttled |
 | GET | /ads/{advertisement}/click | ads.click | records + 302 stored destination |
+
+## Saved & Recent (phase S1, user host, routes/web.php — auth)
+
+| Method | URI | Name | Notes |
+|---|---|---|---|
+| POST | /posts/{post}/save | posts.save | idempotent toggle; view-policy gated; JSON {saved, savers_count} for the optimistic PostCard button, back() fallback |
+| GET | /saved | saved.index | bookmarks, newest-save-first (correlated subquery on post_saves.created_at); hidden posts vanish; 10/page classic pagination |
+| GET | /recent | recent.index | per-user Redis zset (zocial:recent:{id}, cap 50, TTL 30 d) hydrated through visibleTo; "Viewed …" stamps; outage = empty state, never 500 |
+
+Data: pivot table `post_saves` (user_id, post_id unique, timestamps). No new
+tables for Recent by design (disposable history lives in Redis). The sidebar
+Shortcuts section links /saved + /recent with active state; Events was a
+wireframe placeholder and is removed until specced.

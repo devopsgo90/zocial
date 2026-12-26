@@ -52,7 +52,41 @@ A tour of what Zocial does, written from the actual product screens
   You can edit or delete your own comments; a post's author can moderate
   (delete) comments on their posts.
 
-## 5. Friends & followers
+## 5. Saved & Recent (sidebar shortcuts)
+
+### Saved (`/saved`)
+
+Tap **Save** on any post (bookmark icon in the action row, next to Share).
+The post is collected on `/saved`, newest save first, and the button becomes
+**Saved** so you can un-save from the card or from that page. Bookmarks are
+private to you — the author is not notified and nobody else can see them.
+
+- A saved post that is later hidden, removed or made private disappears
+  from the list; the bookmark row goes with it.
+- Deleting your account removes your bookmarks (foreign-key cascade).
+
+Examples: keeping a how-to thread you want to re-read, a job lead you want
+to answer later, or photos you want as reference material.
+
+### Recent (`/recent`)
+
+`/recent` lists posts you opened, most recent first, each labelled
+*Viewed …*. It is stored as a short history on the server:
+
+- the last **50** posts per person, kept for **30 days**;
+- re-opening a post moves it to the top (no duplicates);
+- posts that went hidden after you read them drop out automatically;
+- the history is yours only — it never appears on your profile and is not a
+  notification to the author.
+
+Examples: returning to a conversation you were scrolling through, or finding
+an announcement again without remembering who posted it.
+
+### Events
+
+There is no Events feature yet. The sidebar no longer advertises one.
+
+## 6. Friends & followers
 
 - Send a **friend request** from a profile (`/u/username`). The other side
   accepts or rejects from `/friend-requests`; accepting makes you mutual
@@ -64,7 +98,7 @@ A tour of what Zocial does, written from the actual product screens
 - **Unfriend** keeps followers intact; **block** removes the friendship,
   blocks requests/messages/follows both ways and hides profiles.
 
-## 6. Messaging (`/messages`)
+## 7. Messaging (`/messages`)
 
 - "Message" button on any profile (unless blocked / privacy-restricted)
   opens or creates a 1:1 thread.
@@ -72,7 +106,7 @@ A tour of what Zocial does, written from the actual product screens
   incoming messages read. Scroll up for history.
 - The compose box searches people by name or username.
 
-## 7. Notifications (bell icon)
+## 8. Notifications (bell icon)
 
 - Two badges: notifications and unread messages; both update live-ish
   (polling) and clear with "mark all read".
@@ -80,7 +114,7 @@ A tour of what Zocial does, written from the actual product screens
   accepts, follows, shares, group activity (posts, joins, mentions of
   your role changes).
 
-## 8. Groups (`/groups`)
+## 9. Groups (`/groups`)
 
 - Create a group (owner), **public** (anyone joins instantly, discoverable)
   or **private** (join = request, admins approve from `/g/slug/members`).
@@ -89,7 +123,7 @@ A tour of what Zocial does, written from the actual product screens
   transferred. Disbanding removes group posts (members' feeds stay).
 - Group posts appear in your main feed tagged with the group.
 
-## 9. Finding people & content
+## 10. Finding people & content
 
 - `/search?q=…` — unified search across people, posts and groups with
   tabs (`type=people|posts|groups`); results respect every item's privacy.
@@ -97,7 +131,7 @@ A tour of what Zocial does, written from the actual product screens
 - `/explore` — trending posts (weighted recent engagement), suggested
   groups and people.
 
-## 10. Etiquette & safety notes
+## 11. Etiquette & safety notes
 
 - Report buttons on posts/comments open a report form reviewed by the
   platform operators.

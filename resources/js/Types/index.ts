@@ -93,6 +93,10 @@ export interface Post {
     comments_count: number;
     shares_count: number;
     liked_by_me: boolean;
+    /** TASK-271 (S1): bookmark state for this viewer. */
+    saved_by_me?: boolean;
+    /** TASK-273 (S1): view timestamp, only set on the /recent page. */
+    viewed_at?: string | null;
     is_own: boolean;
     created_at: string;
     updated_at: string;

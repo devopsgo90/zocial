@@ -24,6 +24,7 @@ class PostController extends Controller
         private readonly PostService $posts,
         private readonly FeedService $feed,
         private readonly TrendingService $trending,
+        private readonly \App\Services\RecentViewService $recent,
     ) {}
 
     public function index(Request $request): Response
@@ -68,6 +69,10 @@ class PostController extends Controller
         $this->authorize('view', $post);
 
         $me = $request->user();
+
+        // TASK-273 (S1): record the view in the per-user recent history
+        // (Redis zset, capped; silent no-op when the cache is down).
+        $this->recent->record($me, $post);
 
         // Root comments + their replies (max 2 displayed levels), oldest first.
         $comments = $post->rootComments()
