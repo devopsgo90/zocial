@@ -2248,37 +2248,60 @@ PHASE A5: ADMIN PORTAL — ADVERTISEMENT MANAGEMENT BACKEND
 PHASE A6: ADMIN PORTAL — ADVERTISEMENT INTEGRATION WITH ZOCIAL FRONTEND
 ================================================================================
 
-- [ ] TASK-243: User-site ad endpoints and ad media route
+- [x] TASK-243: User-site ad endpoints and ad media route
       Phase: A6 — Advertisement Frontend Integration
       Priority: P0
       Dependencies: TASK-240
       Criteria: GET /ads/serve?placement= for authenticated users; ad media
                 streamed only while the ad is running; expired/inactive ads
                 return nothing and their media 404s
+      NOTE: 2026-12-26 AdServeController (auth group, user host): serve
+            returns only currently-eligible ads + media/click/impression
+            URLs, 422 on unknown placement; media route gated by
+            isRunning() with private max-age 60 + nosniff. Verified:
+            tests/Feature/Ads/AdServingTest.php 8 passed.
 
-- [ ] TASK-244: Sponsored components
+- [x] TASK-244: Sponsored components
       Phase: A6 — Advertisement Frontend Integration
       Priority: P0
       Dependencies: TASK-243
       Criteria: Feed banner, feed video and sidebar banner cards, each
                 labelled Sponsored, impression beacon at >= 50% visible for 1
                 s, click through the tracking URL
+      NOTE: 2026-12-26 Components/Ads: AdCard (banner+video, Sponsored
+            label, anchor to click_url — never the raw destination),
+            useImpressionBeacon (IntersectionObserver threshold 0.5, 1 s
+            continuous visibility, once per mount, aborts if the card leaves
+            early). Verified: SponsoredAds.test.tsx beacon + label tests.
 
-- [ ] TASK-245: Feed and sidebar integration
+- [x] TASK-245: Feed and sidebar integration
       Phase: A6 — Advertisement Frontend Integration
       Priority: P0
       Dependencies: TASK-244
       Criteria: Feed inserts an ad after every N posts (configurable) without
                 breaking infinite scroll; RightSidebar slot; explore slot;
                 layout unchanged when no ad is running
+      NOTE: 2026-12-26 Feed/Index interleaves after every
+            config('admin.ads.feed_every_n_posts') (default 8, prop
+            adInterval from PostController); odd slots banner-first, even
+            video-first with fallback. AdSlot self-fetches for
+            sidebar_banner (RightSidebar) and explore_banner (Explore).
+            Empty pools render nothing — layout pixel-identical.
 
-- [ ] TASK-246: Phase A6 tests
+- [x] TASK-246: Phase A6 tests
       Phase: A6 — Advertisement Frontend Integration
       Priority: P0
       Dependencies: TASK-243 through TASK-245
       Criteria: Feature: scheduled ad appears at start and disappears at end;
                 Vitest: label rendered, beacon fired once; existing front-end
                 tests still green
+      NOTE: 2026-12-26 AdLifecycleTest: scheduled ad appears exactly at
+            starts_at and vanishes after ends_at with no manual flush;
+            media+beacon flip at the exclusive end boundary (root-cause fix:
+            Advertisement::deriveState used isPast(), one second looser than
+            scopeEligible — now lessThanOrEqualTo). SponsoredAds.test.tsx:
+            label + beacon-once + interval insertion. Full suite: PHPUnit
+            354 passed (3231 assertions), Vitest 76/76, tsc clean, build ok.
 
 
 ================================================================================
@@ -2510,7 +2533,7 @@ Phase  A2: 11 tasks  [x] Completed
 Phase  A3: 11 tasks  [x] Completed
 Phase  A4: 15 tasks  [x] Completed
 Phase  A5:  7 tasks  [x] Completed
-Phase  A6:  4 tasks  [ ] Not started
+Phase  A6:  4 tasks  [x] Completed
 Phase  A7:  5 tasks  [ ] Not started
 Phase  A8:  5 tasks  [ ] Not started
 Phase  A9:  6 tasks  [ ] Not started

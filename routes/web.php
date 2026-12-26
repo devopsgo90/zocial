@@ -49,6 +49,11 @@ Route::middleware(['auth', ...(config('app.require_email_verification') ? ['veri
     Route::delete('/posts/{post}', [App\Http\Controllers\PostController::class, 'destroy'])->name('posts.destroy');
     Route::post('/posts/{post}/like', [App\Http\Controllers\PostLikeController::class, 'store'])->name('posts.like');
 
+    // TASK-243: user-site ad endpoints. Static /ads/serve comes first so the
+    // {advertisement} wildcard never shadows it.
+    Route::get('/ads/serve', [App\Http\Controllers\Ads\AdServeController::class, 'serve'])->name('ads.serve');
+    Route::get('/ads/{advertisement}/media', [App\Http\Controllers\Ads\AdServeController::class, 'media'])->name('ads.media');
+
     // TASK-241: ad tracking endpoints (plan B.6). GET beacons by design —
     // same-origin counter increments, deduped per viewer for 30 min and
     // throttled; they never mutate user data, so no CSRF surface.

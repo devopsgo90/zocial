@@ -4,6 +4,7 @@ import { TrendingUp, UserPlus, X } from 'lucide-react';
 import Avatar from '@/Components/UI/Avatar';
 import Button from '@/Components/UI/Button';
 import Card, { CardHeader, CardTitle } from '@/Components/UI/Card';
+import AdSlot from '@/Components/Ads/AdSlot';
 import { jsonRequest } from '@/Utils/api';
 
 export interface Contact {
@@ -207,6 +208,9 @@ export default function RightSidebar({ contacts, suggestions: seed, trends, tren
                     </ul>
                 </Card>
             )}
+
+            {/* TASK-245: sidebar ad slot — renders nothing when no banner runs. */}
+            <AdSlot placement="sidebar_banner" compact />
         </div>
     );
 }

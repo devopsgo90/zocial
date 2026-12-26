@@ -39,6 +39,8 @@ class PostController extends Controller
 
         return Inertia::render('Feed/Index', [
             'posts' => $payload,
+            // TASK-245: feed ad cadence (config-driven, plan B.6).
+            'adInterval' => (int) config('admin.ads.feed_every_n_posts', 8),
             // TASK-143: sidebar top-5 trending widget
             'trendingPosts' => json_decode(json_encode(
                 PostResource::collection($this->trending->posts($user, 5))->resolve($request)

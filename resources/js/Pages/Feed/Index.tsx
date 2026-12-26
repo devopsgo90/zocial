@@ -1,19 +1,48 @@
 import AppLayout from '@/Components/Layout/AppLayout';
 import Composer from '@/Components/Feed/Composer';
 import PostCard from '@/Components/Feed/PostCard';
+import AdCard from '@/Components/Ads/AdCard';
+import type { ServedAd } from '@/Components/Ads/types';
+import { jsonRequest } from '@/Utils/api';
 import { PostSkeleton } from '@/Components/UI/Skeleton';
 import { EmptyState } from '@/Components/UI/Icon';
 import { Inbox } from 'lucide-react';
 import { router, usePage } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { pickFeedAd } from '@/Components/Ads/pickFeedAd';
 import type { AuthUser, PostsPage, SharedProps } from '@/Types';
 
 interface Props {
     posts: PostsPage;
+    /** TASK-245: ad slot cadence from config('admin.ads.feed_every_n_posts'). */
+    adInterval?: number;
+}
+
+/**
+ * TASK-245: render posts with an ad card after every `interval` posts.
+ * Ads are keyed independently of post ids, so appending pages via infinite
+ * scroll keeps existing cards mounted (cursor/sentinel logic untouched).
+ */
+function interleaveAds(posts: PostsPage['data'], banner: ServedAd | null, video: ServedAd | null, interval: number): ReactNode[] {
+    const nodes: ReactNode[] = [];
+
+    posts.forEach((post, index) => {
+        nodes.push(<PostCard key={post.id} post={post} />);
+
+        if ((index + 1) % interval === 0) {
+            const ad = pickFeedAd((index + 1) / interval, banner, video);
+
+            if (ad) {
+                nodes.push(<AdCard key={`sponsored-after-${post.id}`} ad={ad} />);
+            }
+        }
+    });
+
+    return nodes;
 }
 
 /** Main feed with cursor-based infinite scroll. */
-export default function FeedIndex({ posts: initial }: Props) {
+export default function FeedIndex({ posts: initial, adInterval }: Props) {
     const page = usePage<SharedProps & { posts: PostsPage }>();
     const user = page.props.auth.user as AuthUser;
 
@@ -22,6 +51,27 @@ export default function FeedIndex({ posts: initial }: Props) {
     const [loading, setLoading] = useState(false);
     const loadingRef = useRef(false);
     const sentinel = useRef<HTMLDivElement>(null);
+
+    // TASK-245: one serve call per placement per mount (the server caches
+    // eligibility 30 s and rotates); failures leave the pool empty = no ads.
+    const [feedAds, setFeedAds] = useState<{ banner: ServedAd | null; video: ServedAd | null }>({ banner: null, video: null });
+
+    useEffect(() => {
+        let cancelled = false;
+
+        const load = (placement: string) =>
+            jsonRequest<{ ads: ServedAd[] }>(`/ads/serve?placement=${placement}`, 'GET')
+                .then((res) => res.ads[0] ?? null)
+                .catch(() => null);
+
+        Promise.all([load('feed_banner'), load('feed_video')]).then(([banner, video]) => {
+            if (!cancelled) setFeedAds({ banner, video });
+        });
+
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     // react to changes of the posts prop (fresh visits + partial reloads)
     useEffect(() => {
@@ -76,7 +126,7 @@ export default function FeedIndex({ posts: initial }: Props) {
                         />
                     </div>
                 ) : (
-                    items.map((post) => <PostCard key={post.id} post={post} />)
+                    interleaveAds(items, feedAds.banner, feedAds.video, Math.max(1, adInterval ?? 8))
                 )}
 
                 {loading && (

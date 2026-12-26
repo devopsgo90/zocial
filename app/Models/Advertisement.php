@@ -59,7 +59,8 @@ class Advertisement extends Model
 
     /**
      * Derived lifecycle: Paused (inactive) > Scheduled (not started) >
-     * Expired (ended) > Running (live now).
+     * Expired (ended) > Running (live now). The end boundary is exclusive —
+     * an ad ending exactly now is Expired — matching scopeEligible.
      */
     protected function state(): Attribute
     {
@@ -78,7 +79,7 @@ class Advertisement extends Model
             return AdState::Scheduled;
         }
 
-        if ($this->ends_at !== null && $this->ends_at->isPast()) {
+        if ($this->ends_at !== null && $this->ends_at->lessThanOrEqualTo(now())) {
             return AdState::Expired;
         }
 

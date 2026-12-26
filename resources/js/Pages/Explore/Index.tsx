@@ -5,6 +5,7 @@ import PostCard from '@/Components/Feed/PostCard';
 import GroupCard from '@/Components/Social/GroupCard';
 import PersonCard from '@/Components/Social/PersonCard';
 import Card from '@/Components/UI/Card';
+import AdSlot from '@/Components/Ads/AdSlot';
 import type { Group, Person, Post } from '@/Types';
 
 interface Props {
@@ -51,6 +52,9 @@ export default function ExploreIndex({ trendingPosts, recentPosts, suggestions, 
                         </div>
                     </section>
                 )}
+
+                {/* TASK-245: explore ad slot — renders nothing when no banner runs. */}
+                <AdSlot placement="explore_banner" />
 
                 <section aria-label="Latest public posts">
                     <SectionHead icon={FileText} title="Latest public posts" />
