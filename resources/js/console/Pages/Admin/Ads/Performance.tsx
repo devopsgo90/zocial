@@ -84,6 +84,7 @@ export default function AdminAdPerformance({ ad, totals, series }: Props) {
 
     return (
         <AdminLayout>
+            <div className="mx-auto max-w-6xl space-y-6">
             <div className="mb-4 flex items-start justify-between gap-4">
                 <div>
                     <a href="/ads" className="text-sm font-medium text-primary-deep hover:underline">
@@ -167,6 +168,7 @@ export default function AdminAdPerformance({ ad, totals, series }: Props) {
                     </tbody>
                 </table>
             </Card>
+            </div>
         </AdminLayout>
     );
 }

@@ -82,7 +82,7 @@ export default function AdIndex({ ads, pagination, filters, counts }: Props) {
 
     return (
         <AdminLayout>
-            <div className="mx-auto max-w-6xl p-4 sm:p-6">
+            <div className="mx-auto max-w-6xl space-y-6">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h1 className="text-xl font-bold text-ink">Advertisements</h1>

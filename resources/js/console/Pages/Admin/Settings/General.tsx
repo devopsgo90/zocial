@@ -73,6 +73,7 @@ export default function AdminSettingsGeneral({ settings, routes }: Props) {
 
     return (
         <AdminLayout>
+            <div className="mx-auto max-w-6xl space-y-6">
             <div className="mb-4">
                 <h1 className="text-xl font-bold text-ink">Settings</h1>
                 <p className="text-sm text-ink-soft">
@@ -143,6 +144,7 @@ export default function AdminSettingsGeneral({ settings, routes }: Props) {
                     </div>
                 </Card>
             </form>
+            </div>
         </AdminLayout>
     );
 }

@@ -97,6 +97,7 @@ export default function AdminUserShow({ user, posts, comments, actions }: Props)
 
     return (
         <AdminLayout>
+            <div className="mx-auto max-w-6xl space-y-6">
             <div className="mb-4">
                 <a href="/users" className="text-sm font-medium text-primary-deep hover:underline">
                     ← Back to users
@@ -283,6 +284,7 @@ export default function AdminUserShow({ user, posts, comments, actions }: Props)
                         {actions.length === 0 && <li className="px-5 py-6 text-center text-sm text-ink-soft">No actions recorded yet.</li>}
                     </ul>
                 </Card>
+            </div>
             </div>
         </AdminLayout>
     );

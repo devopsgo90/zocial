@@ -126,6 +126,7 @@ export default function AdminAnalytics({ poll = 60 }: { poll?: number }) {
 
     return (
         <AdminLayout>
+            <div className="mx-auto max-w-6xl space-y-6">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h1 className="text-xl font-bold text-ink">Analytics</h1>
@@ -216,6 +217,7 @@ export default function AdminAnalytics({ poll = 60 }: { poll?: number }) {
                     {new Date(data.generated_at).toLocaleTimeString('en-GB')} · refresh cadence {poll}s
                 </p>
             )}
+            </div>
         </AdminLayout>
     );
 }

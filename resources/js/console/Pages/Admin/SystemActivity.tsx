@@ -77,6 +77,7 @@ export default function AdminSystemActivity({ logs, pagination, filters, actions
 
     return (
         <AdminLayout>
+            <div className="mx-auto max-w-6xl space-y-6">
             <div className="mb-4">
                 <h1 className="text-xl font-bold text-ink">System Activity</h1>
                 <p className="text-sm text-ink-soft">Audit log with filters, and a live health panel.</p>
@@ -203,6 +204,7 @@ export default function AdminSystemActivity({ logs, pagination, filters, actions
                     </div>
                 </div>
             </Card>
+            </div>
         </AdminLayout>
     );
 }

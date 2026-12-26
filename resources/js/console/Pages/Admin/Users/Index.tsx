@@ -74,6 +74,7 @@ export default function AdminUsersIndex({ users, pagination, filters, counts }: 
 
     return (
         <AdminLayout>
+            <div className="mx-auto max-w-6xl space-y-6">
             <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
                 <div>
                     <h1 className="text-xl font-bold text-ink">Users</h1>
@@ -186,6 +187,7 @@ export default function AdminUsersIndex({ users, pagination, filters, counts }: 
                     </span>
                     {pagination.next ? <a href={pagination.next} className="hover:underline">Next</a> : <span />}
                 </div>
+            </div>
             </div>
         </AdminLayout>
     );

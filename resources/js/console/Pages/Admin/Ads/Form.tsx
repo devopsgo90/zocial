@@ -89,7 +89,7 @@ export default function AdForm({ ad, mode }: Props) {
 
     return (
         <AdminLayout>
-            <div className="mx-auto max-w-4xl p-4 sm:p-6">
+            <div className="mx-auto max-w-4xl space-y-6">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                     <h1 className="text-xl font-bold text-ink">
                         {mode === 'create' ? 'New advertisement' : 'Edit advertisement'}
