@@ -118,7 +118,7 @@ export default function Composer({ userName, userAvatar, defaultVisibility }: Pr
                                         value={form.data.visibility}
                                         onChange={(e) => form.setData('visibility', e.target.value)}
                                         aria-label="Post visibility"
-                                        className="h-8 rounded-lg border border-line bg-white px-2 text-xs font-semibold text-ink-soft"
+                                        className="h-8 rounded-lg border border-line bg-card px-2 text-xs font-semibold text-ink-soft"
                                     >
                                         <option value="public">🌐 Public</option>
                                         <option value="friends">👥 Friends</option>
@@ -212,7 +212,7 @@ function RemoveBtn({ onClick }: { onClick: () => void }) {
         <button
             type="button"
             onClick={onClick}
-            className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-ink/70 text-white transition hover:bg-ink"
+            className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-slate-900/70 text-white transition hover:bg-slate-900"
             aria-label="Remove"
         >
             <X size={12} />

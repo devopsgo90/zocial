@@ -27,7 +27,7 @@ const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
                     id={selectId}
                     required={required}
                     className={[
-                        'h-11 w-full appearance-none rounded-lg border bg-white pl-3.5 pr-10 text-[15px] text-ink',
+                        'h-11 w-full appearance-none rounded-lg border bg-card pl-3.5 pr-10 text-[15px] text-ink',
                         'transition-colors duration-150 focus:outline-none focus:ring-2',
                         error
                             ? 'border-red-400 focus:border-red-500 focus:ring-red-100'

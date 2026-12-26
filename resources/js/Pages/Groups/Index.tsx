@@ -84,7 +84,7 @@ export default function GroupsIndex({ tab, q: serverQ, category, categories, gro
                             onChange={(e) => setQ(e.target.value)}
                             placeholder="Search groups by name…"
                             aria-label="Search groups"
-                            className="h-10 w-full rounded-full border border-line bg-white pl-10 pr-4 text-sm text-ink placeholder:text-ink-soft/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-accent/30"
+                            className="h-10 w-full rounded-full border border-line bg-card pl-10 pr-4 text-sm text-ink placeholder:text-ink-soft/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-accent/30"
                         />
                     </div>
                     {activeTab === 'discover' && (

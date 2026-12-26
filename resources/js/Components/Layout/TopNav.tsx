@@ -52,7 +52,7 @@ export default function TopNav({ user, unreadNotifications = 0, unreadMessages =
     };
 
     return (
-        <header className="sticky top-0 z-30 border-b border-line/80 bg-white/90 backdrop-blur">
+        <header className="sticky top-0 z-30 border-b border-line/80 bg-card/90 backdrop-blur">
             <div className="mx-auto flex h-14 max-w-[1400px] items-center gap-3 px-4">
                 {/* mobile menu */}
                 <button
@@ -86,12 +86,12 @@ export default function TopNav({ user, unreadNotifications = 0, unreadMessages =
                             onFocus={() => setFocused(true)}
                             onBlur={() => setTimeout(() => setFocused(false), 150)}
                             placeholder="Search Zocial"
-                            className="h-10 w-full rounded-full border border-line bg-surface pl-10 pr-4 text-sm text-ink placeholder:text-ink-soft/70 transition focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-accent/30"
+                            className="h-10 w-full rounded-full border border-line bg-surface pl-10 pr-4 text-sm text-ink placeholder:text-ink-soft/70 transition focus:border-primary focus:bg-card focus:outline-none focus:ring-2 focus:ring-accent/30"
                             aria-label="Search"
                             autoComplete="off"
                         />
                         {focused && suggests.length > 0 && (
-                            <ul className="absolute left-0 right-0 top-12 z-40 overflow-hidden rounded-card border border-line/70 bg-white py-1.5 shadow-pop" role="listbox">
+                            <ul className="absolute left-0 right-0 top-12 z-40 overflow-hidden rounded-card border border-line/70 bg-card py-1.5 shadow-pop" role="listbox">
                                 {suggests.map((s) => (
                                     <li key={s.type + s.href}>
                                         <Link

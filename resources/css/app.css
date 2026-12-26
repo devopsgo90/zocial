@@ -14,6 +14,7 @@
     --color-accent: #a78bfa;
     --color-accent-soft: #ede9fe;
     --color-surface: #f8fafc;
+    --color-card: #ffffff;
     --color-ink: #1e293b;
     --color-ink-soft: #64748b;
     --color-line: #e5e7eb;
@@ -44,4 +45,29 @@
 @layer base {
     * { scrollbar-width: thin; scrollbar-color: var(--color-line) transparent; }
     body { -webkit-tap-highlight-color: transparent; }
+}
+
+/*
+ * Dark mode (theme toggle in Profile / ThemeProvider).
+ * Tailwind v4 defaults `dark:` to prefers-color-scheme; the toggle writes a
+ * .dark class on <html> instead, so the variant must be class-based.
+ * Components are token-driven (bg-card, bg-surface, text-ink, border-line),
+ * so overriding the palette variables under .dark flips the whole app.
+ */
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root { color-scheme: light; }
+
+html.dark {
+    --color-surface: #0b1220;
+    --color-card: #121a2b;
+    --color-ink: #e6edf6;
+    --color-ink-soft: #93a4bd;
+    --color-line: #263349;
+    --color-accent-soft: #241d3f;
+    --color-primary: #a78bfa;
+    --color-primary-dark: #c4b5fd;
+    --color-primary-deep: #ddd6fe;
+    --shadow-card: 0 1px 3px 0 rgb(2 6 23 / 0.5), 0 1px 2px -1px rgb(2 6 23 / 0.4);
+    --shadow-pop: 0 10px 25px -5px rgb(2 6 23 / 0.6), 0 8px 10px -6px rgb(2 6 23 / 0.5);
 }

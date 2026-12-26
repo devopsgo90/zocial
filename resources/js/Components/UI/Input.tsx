@@ -31,7 +31,7 @@ function FieldWrap({ label, error, hint, htmlFor, required, children }: FieldWra
 
 const inputClass = (hasError: boolean, hasIcon: boolean) =>
     [
-        'w-full rounded-lg border bg-white text-ink placeholder:text-ink-soft/60',
+        'w-full rounded-lg border bg-card text-ink placeholder:text-ink-soft/60',
         'transition-colors duration-150 focus:outline-none focus:ring-2',
         hasIcon ? 'pl-10' : 'pl-3.5',
         hasError
@@ -94,7 +94,7 @@ const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function Textare
                 rows={rows}
                 required={required}
                 className={[
-                    'w-full rounded-lg border bg-white px-3.5 py-2.5 text-ink placeholder:text-ink-soft/60',
+                    'w-full rounded-lg border bg-card px-3.5 py-2.5 text-ink placeholder:text-ink-soft/60',
                     'transition-colors duration-150 focus:outline-none focus:ring-2',
                     error
                         ? 'border-red-400 focus:border-red-500 focus:ring-red-100'

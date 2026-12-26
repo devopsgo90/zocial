@@ -1,5 +1,7 @@
 import { Link, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 import GuestLayout from '@/Components/Layout/GuestLayout';
+import LegalModal from '@/Components/Legal/LegalModal';
 import Button from '@/Components/UI/Button';
 import { Input } from '@/Components/UI/Input';
 import { AtSign, Lock, Mail, User as UserIcon } from 'lucide-react';
@@ -13,6 +15,8 @@ export default function Register() {
         password_confirmation: '',
         terms: false as unknown as boolean,
     });
+    const [legalOpen, setLegalOpen] = useState(false);
+    const [legalTab, setLegalTab] = useState<'terms' | 'privacy'>('terms');
 
     return (
         <GuestLayout>
@@ -83,24 +87,58 @@ export default function Register() {
                     required
                 />
 
-                <label className="flex cursor-pointer items-start gap-2 text-sm text-ink-soft">
+                <div className="flex items-start gap-2 text-sm text-ink-soft">
                     <input
+                        id="terms-accept"
                         type="checkbox"
                         checked={Boolean(data.terms)}
                         onChange={(e) => setData('terms', e.target.checked)}
                         className="mt-0.5 h-4 w-4 rounded border-line text-primary focus:ring-accent"
                     />
-                    <span>
-                        I agree to the <span className="font-semibold text-primary">Terms of Service</span> and{' '}
-                        <span className="font-semibold text-primary">Privacy Policy</span>.
+                    <div className="space-y-1.5">
+                        <label htmlFor="terms-accept" className="cursor-pointer">
+                            I agree to the Terms of Service and Privacy Policy.
+                        </label>
+                        <p className="text-sm leading-relaxed text-ink-soft">
+                            Please read them before you continue:{' '}
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setLegalTab('terms');
+                                    setLegalOpen(true);
+                                }}
+                                className="font-semibold text-primary hover:underline"
+                            >
+                                Terms of Service
+                            </button>
+                            {' and '}
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setLegalTab('privacy');
+                                    setLegalOpen(true);
+                                }}
+                                className="font-semibold text-primary hover:underline"
+                            >
+                                Privacy Policy
+                            </button>
+                            .
+                        </p>
                         {errors.terms && <span className="block text-red-600">{errors.terms}</span>}
-                    </span>
-                </label>
+                    </div>
+                </div>
 
                 <Button type="submit" block size="lg" loading={processing}>
                     Create Account
                 </Button>
             </form>
+
+            <LegalModal
+                show={legalOpen}
+                onClose={() => setLegalOpen(false)}
+                tab={legalTab}
+                onTabChange={setLegalTab}
+            />
 
             <div className="mt-6 border-t border-line pt-5 text-center text-sm text-ink-soft">
                 Already have an account?{' '}

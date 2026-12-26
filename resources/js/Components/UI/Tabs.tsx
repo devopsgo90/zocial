@@ -54,7 +54,7 @@ export default function Tabs({ tabs, active, onChange, variant = 'underline', re
                             className={
                                 variant === 'pill'
                                     ? `flex-1 rounded-full px-4 py-1.5 text-sm font-semibold transition ${
-                                          isActive ? 'bg-white text-primary-deep shadow-card' : 'text-ink-soft hover:text-ink'
+                                          isActive ? 'bg-card text-primary-deep shadow-card' : 'text-ink-soft hover:text-ink'
                                       }`
                                     : `-mt-px border-b-2 px-4 py-2.5 text-sm font-semibold transition ${
                                           isActive

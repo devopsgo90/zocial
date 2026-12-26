@@ -138,7 +138,7 @@ export default function GroupShow({ group: g, posts: initial, members, pendingRe
                                 {(isManager || live.my_role === 'owner') && (
                                     <Dropdown
                                         trigger={
-                                            <button type="button" aria-label="Admin actions" className="rounded-lg border border-line bg-white p-2 text-ink-soft transition hover:border-accent">
+                                            <button type="button" aria-label="Admin actions" className="rounded-lg border border-line bg-card p-2 text-ink-soft transition hover:border-accent">
                                                 <MoreHorizontal size={18} />
                                             </button>
                                         }

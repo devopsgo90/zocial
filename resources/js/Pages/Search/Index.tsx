@@ -98,7 +98,7 @@ export default function SearchIndex({ q: serverQ, people, posts, groups }: Props
                         value={q}
                         onChange={(e) => setQ(e.target.value)}
                         placeholder="Search people, posts and groups…"
-                        className="h-11 w-full rounded-full border border-line bg-white pl-10 pr-4 text-[15px] text-ink placeholder:text-ink-soft/70 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-accent/30"
+                        className="h-11 w-full rounded-full border border-line bg-card pl-10 pr-4 text-[15px] text-ink placeholder:text-ink-soft/70 transition focus:border-primary focus:outline-none focus:ring-2 focus:ring-accent/30"
                         aria-label="Search"
                     />
                 </div>

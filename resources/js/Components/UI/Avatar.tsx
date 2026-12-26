@@ -52,7 +52,7 @@ export default function Avatar({
             )}
             {online != null && (
                 <span
-                    className={`absolute bottom-0 right-0 rounded-full ring-2 ring-white ${online ? 'bg-green-500' : 'bg-ink-soft/40'}`}
+                    className={`absolute bottom-0 right-0 rounded-full ring-2 ring-white dark:ring-slate-900 ${online ? 'bg-green-500' : 'bg-ink-soft/40'}`}
                     style={{ width: Math.max(8, d * 0.22), height: Math.max(8, d * 0.22) }}
                     title={online ? 'Online' : 'Offline'}
                 />

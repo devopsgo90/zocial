@@ -12,7 +12,7 @@ export default function VerifyEmail({ status }: { status?: string | null }) {
 
     return (
         <AppLayout showRight={false}>
-            <div className="mx-auto mt-10 max-w-md rounded-card border border-line/70 bg-white p-8 text-center shadow-card">
+            <div className="mx-auto mt-10 max-w-md rounded-card border border-line/70 bg-card p-8 text-center shadow-card">
                 <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-accent-soft text-primary">
                     <MailCheck size={26} />
                 </div>

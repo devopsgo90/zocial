@@ -7,7 +7,7 @@ export interface CardProps {
 export default function Card({ children, className = '', padded = true }: CardProps) {
     return (
         <section
-            className={`rounded-card border border-line/70 bg-white shadow-card ${padded ? 'p-4 sm:p-5' : ''} ${className}`}
+            className={`rounded-card border border-line/70 bg-card shadow-card ${padded ? 'p-4 sm:p-5' : ''} ${className}`}
         >
             {children}
         </section>

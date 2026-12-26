@@ -42,7 +42,7 @@ export default function FriendsIndex({ friends, requestsCount }: Props) {
                     </h1>
                     <Link
                         href="/friend-requests"
-                        className="flex items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-sm font-semibold text-ink transition hover:border-accent hover:text-primary-deep"
+                        className="flex items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1.5 text-sm font-semibold text-ink transition hover:border-accent hover:text-primary-deep"
                     >
                         <UserPlus size={15} /> Friend requests
                         {requestsCount ? (
@@ -92,7 +92,7 @@ export function Pager({ page, last, href, params }: { page: number; last: number
                 type="button"
                 disabled={page <= 1}
                 onClick={() => go(page - 1)}
-                className="rounded-lg border border-line bg-white px-3 py-1.5 font-semibold text-ink transition hover:border-accent disabled:opacity-40"
+                className="rounded-lg border border-line bg-card px-3 py-1.5 font-semibold text-ink transition hover:border-accent disabled:opacity-40"
             >
                 ← Prev
             </button>
@@ -103,7 +103,7 @@ export function Pager({ page, last, href, params }: { page: number; last: number
                 type="button"
                 disabled={page >= last}
                 onClick={() => go(page + 1)}
-                className="rounded-lg border border-line bg-white px-3 py-1.5 font-semibold text-ink transition hover:border-accent disabled:opacity-40"
+                className="rounded-lg border border-line bg-card px-3 py-1.5 font-semibold text-ink transition hover:border-accent disabled:opacity-40"
             >
                 Next →
             </button>

@@ -24,7 +24,7 @@ export default function GuestLayout({ children }: { children: ReactNode }) {
                             <li>• Groups, discovery and trends</li>
                         </ul>
                     </div>
-                    <div className="animate-fade-in mx-auto w-full max-w-md rounded-card bg-white p-8 shadow-pop">
+                    <div className="animate-fade-in mx-auto w-full max-w-md rounded-card bg-card p-8 shadow-pop">
                         {children}
                     </div>
                 </div>

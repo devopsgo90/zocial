@@ -92,7 +92,7 @@ export default function GroupComposer({ groupSlug, user }: { groupSlug: string; 
                                                 setPhotos(next);
                                                 form.setData('photos', next);
                                             }}
-                                            className="absolute -right-1.5 -top-1.5 rounded-full bg-ink text-white"
+                                            className="absolute -right-1.5 -top-1.5 rounded-full bg-slate-900 text-white"
                                         >
                                             <X size={12} className="m-0.5" />
                                         </button>

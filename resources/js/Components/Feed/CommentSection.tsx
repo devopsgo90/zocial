@@ -36,7 +36,7 @@ export default function CommentSection({ post, comments }: Props) {
     }
 
     return (
-        <section aria-label="Comments" className="rounded-card border border-line/70 bg-white shadow-card">
+        <section aria-label="Comments" className="rounded-card border border-line/70 bg-card shadow-card">
             <header className="border-b border-line px-4 py-3">
                 <h2 className="font-bold text-ink">
                     {comments.total} comment{comments.total === 1 ? '' : 's'}
@@ -76,7 +76,7 @@ export default function CommentSection({ post, comments }: Props) {
                     rows={2}
                     maxLength={1000}
                     aria-label="Write a comment"
-                    className="min-h-11 w-full resize-y rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-soft/70 transition focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-accent/30"
+                    className="min-h-11 w-full resize-y rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-soft/70 transition focus:border-primary focus:bg-card focus:outline-none focus:ring-2 focus:ring-accent/30"
                 />
                 <Button type="submit" size="sm" loading={composer.processing} disabled={!composer.data.body.trim()} className="mt-1.5">
                     Post
@@ -214,7 +214,7 @@ function CommentItem({ comment, postId, isRoot = false, depth = 0 }: { comment: 
                                 onChange={(e) => reply.setData('body', e.target.value)}
                                 placeholder={`Reply to ${comment.author.name}…`}
                                 maxLength={1000}
-                                className="h-9 flex-1 rounded-full border border-line bg-surface px-3.5 text-sm focus:border-primary focus:bg-white focus:outline-none"
+                                className="h-9 flex-1 rounded-full border border-line bg-surface px-3.5 text-sm focus:border-primary focus:bg-card focus:outline-none"
                             />
                             <Button type="submit" size="sm" loading={reply.processing} disabled={!reply.data.body.trim()}>
                                 Reply

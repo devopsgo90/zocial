@@ -118,7 +118,7 @@ export default function FeedIndex({ posts: initial, adInterval }: Props) {
                 />
 
                 {items.length === 0 && !loading ? (
-                    <div className="rounded-card border border-line/70 bg-white shadow-card">
+                    <div className="rounded-card border border-line/70 bg-card shadow-card">
                         <EmptyState
                             icon={Inbox}
                             title="Your feed is empty"

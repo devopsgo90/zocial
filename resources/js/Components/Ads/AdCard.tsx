@@ -21,7 +21,7 @@ export default function AdCard({ ad, compact = false }: { ad: ServedAd; compact?
     return (
         <div
             ref={ref}
-            className="overflow-hidden rounded-card border border-line/70 bg-white shadow-card"
+            className="overflow-hidden rounded-card border border-line/70 bg-card shadow-card"
             data-testid="ad-card"
             data-placement={ad.placement}
         >

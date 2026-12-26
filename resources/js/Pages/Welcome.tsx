@@ -44,7 +44,7 @@ export default function Welcome({ appName }: Props) {
                     </a>
                     <a
                         href="/auth/login"
-                        className="flex-1 rounded-lg border border-line bg-white px-5 py-3 text-center font-semibold text-primary transition hover:bg-accent-soft active:scale-[.98]"
+                        className="flex-1 rounded-lg border border-line bg-card px-5 py-3 text-center font-semibold text-primary transition hover:bg-accent-soft active:scale-[.98]"
                     >
                         Log in
                     </a>

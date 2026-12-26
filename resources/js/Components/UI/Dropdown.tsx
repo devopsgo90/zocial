@@ -33,7 +33,7 @@ export default function Dropdown({ trigger, children, align = 'right', widthClas
             <div onClick={() => setOpen((v) => !v)}>{trigger}</div>
             {open && (
                 <div
-                    className={`animate-fade-in absolute z-40 mt-2 overflow-hidden rounded-card border border-line/70 bg-white py-1.5 shadow-pop ${widthClass} ${
+                    className={`animate-fade-in absolute z-40 mt-2 overflow-hidden rounded-card border border-line/70 bg-card py-1.5 shadow-pop ${widthClass} ${
                         align === 'right' ? 'right-0' : 'left-0'
                     }`}
                     role="menu"

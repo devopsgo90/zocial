@@ -19,7 +19,7 @@ export function SkeletonBlock({ h = 'h-40', className = '' }: { h?: string; clas
 
 export function PostSkeleton() {
     return (
-        <div className="rounded-card border border-line/70 bg-white p-5 shadow-card">
+        <div className="rounded-card border border-line/70 bg-card p-5 shadow-card">
             <div className="flex items-center gap-3">
                 <SkeletonCircle d={44} />
                 <div className="flex-1 space-y-2">

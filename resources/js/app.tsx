@@ -1,6 +1,7 @@
 import { createInertiaApp } from '@inertiajs/react';
 import { createRoot } from 'react-dom/client';
 import { ToastProvider } from '@/Components/UI/Toast';
+import ThemeProvider from '@/Components/UI/ThemeProvider';
 import '../css/app.css';
 
 const appName = import.meta.env.VITE_APP_NAME || 'Zocial';
@@ -18,7 +19,9 @@ createInertiaApp({
     setup({ el, App, props }) {
         createRoot(el).render(
             <ToastProvider>
-                <App {...props} />
+                <ThemeProvider>
+                    <App {...props} />
+                </ThemeProvider>
             </ToastProvider>,
         );
     },

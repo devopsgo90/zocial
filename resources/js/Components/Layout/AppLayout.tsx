@@ -56,8 +56,8 @@ export default function AppLayout({ children, showRight = true, rightOverride }:
             {/* mobile drawer */}
             {drawer && (
                 <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true">
-                    <div className="absolute inset-0 bg-ink/50" onClick={() => setDrawer(false)} />
-                    <aside className="animate-fade-in absolute inset-y-0 left-0 w-72 overflow-y-auto bg-white p-4 shadow-pop">
+                    <div className="absolute inset-0 bg-black/50" onClick={() => setDrawer(false)} />
+                    <aside className="animate-fade-in absolute inset-y-0 left-0 w-72 overflow-y-auto bg-card p-4 shadow-pop">
                         <LeftSidebar user={user} />
                     </aside>
                 </div>

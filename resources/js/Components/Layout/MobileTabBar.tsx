@@ -24,7 +24,7 @@ export default function MobileTabBar() {
 
     return (
         <nav
-            className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line/80 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+            className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line/80 bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
             aria-label="Mobile navigation"
         >
             {tabs.map(({ href, label, icon: Icon, accent, badge }) => {

@@ -5,6 +5,7 @@ import Avatar from '@/Components/UI/Avatar';
 import Badge from '@/Components/UI/Badge';
 import Button from '@/Components/UI/Button';
 import Card from '@/Components/UI/Card';
+import ThemeToggle from '@/Components/UI/ThemeToggle';
 import Modal from '@/Components/UI/Modal';
 import PersonActions from '@/Components/Social/PersonActions';
 import { EmptyState } from '@/Components/UI/Icon';
@@ -64,17 +65,18 @@ export default function ProfileShow({ profileUser: u, posts }: Props) {
         <AppLayout>
             <div className="mx-auto max-w-2xl space-y-4">
             {/* header card */}
-            <div className="overflow-hidden rounded-card border border-line/70 bg-white shadow-card">
+            <div className="overflow-hidden rounded-card border border-line/70 bg-card shadow-card">
                 <div
                     className="h-40 bg-gradient-to-br from-primary-deep via-primary to-accent sm:h-52"
                     style={u.cover_url ? { backgroundImage: `url(${u.cover_url})`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}
                 />
                 <div className="px-5 pb-5">
                     <div className="-mt-12 flex items-end justify-between sm:-mt-14">
-                        <span className="rounded-full ring-4 ring-white">
+                        <span className="rounded-full ring-4 ring-white dark:ring-slate-900">
                             <Avatar src={u.avatar_url} name={u.name} size="xl" />
                         </span>
                         <div className="flex flex-wrap items-center justify-end gap-2 pb-1">
+                            <ThemeToggle />
                             {u.is_self ? (
                                 <Button variant="outline" size="sm" onClick={() => router.visit('/settings/profile')}>
                                     <Pencil size={14} /> Edit profile
@@ -111,7 +113,7 @@ export default function ProfileShow({ profileUser: u, posts }: Props) {
                         >
                             <span className="flex -space-x-2">
                                 {u.mutual_friends.slice(0, 4).map((m) => (
-                                    <span key={m.id} className="rounded-full ring-2 ring-white">
+                                    <span key={m.id} className="rounded-full ring-2 ring-white dark:ring-slate-900">
                                         <Avatar src={m.avatar_url} name={m.name} size="xs" />
                                     </span>
                                 ))}

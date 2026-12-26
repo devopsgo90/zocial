@@ -27,12 +27,12 @@ export default function Modal({ show, onClose, title, children, maxWidth = 'md' 
 
     return (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4 backdrop-blur-[2px]"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
             onMouseDown={(e) => e.target === e.currentTarget && onClose()}
             role="dialog"
             aria-modal="true"
         >
-            <div className={`animate-fade-in w-full ${maxW[maxWidth]} rounded-card bg-white shadow-pop`}>
+            <div className={`animate-fade-in w-full ${maxW[maxWidth]} rounded-card bg-card shadow-pop`}>
                 {title && (
                     <header className="flex items-center justify-between border-b border-line px-5 py-3.5">
                         <h2 className="text-base font-bold text-ink">{title}</h2>

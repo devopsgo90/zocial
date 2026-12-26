@@ -10,7 +10,7 @@ const variants: Record<Variant, string> = {
     secondary:
         'bg-accent-soft text-primary-deep hover:bg-accent/30 active:bg-accent/40 disabled:text-ink-soft',
     outline:
-        'border border-line bg-white text-ink hover:border-accent hover:bg-accent-soft hover:text-primary-dark',
+        'border border-line bg-card text-ink hover:border-accent hover:bg-accent-soft hover:text-primary-dark',
     ghost: 'text-ink-soft hover:bg-accent-soft hover:text-primary-dark',
     danger: 'bg-red-600 text-white hover:bg-red-700 active:bg-red-800 disabled:bg-red-300',
 };

@@ -135,7 +135,7 @@ export default function MessagesIndex({ conversations, q: serverQ, unreadTotal }
                             type="button"
                             disabled={conversations.current_page <= 1}
                             onClick={() => router.get('/messages', { page: conversations.current_page - 1, q: q || '' }, { preserveState: true })}
-                            className="rounded-lg border border-line bg-white p-2 disabled:opacity-40"
+                            className="rounded-lg border border-line bg-card p-2 disabled:opacity-40"
                         >
                             <ChevronLeft size={16} />
                         </button>
@@ -146,7 +146,7 @@ export default function MessagesIndex({ conversations, q: serverQ, unreadTotal }
                             type="button"
                             disabled={conversations.current_page >= conversations.last_page}
                             onClick={() => router.get('/messages', { page: conversations.current_page + 1, q: q || '' }, { preserveState: true })}
-                            className="rounded-lg border border-line bg-white p-2 disabled:opacity-40"
+                            className="rounded-lg border border-line bg-card p-2 disabled:opacity-40"
                         >
                             <ChevronRight size={16} />
                         </button>

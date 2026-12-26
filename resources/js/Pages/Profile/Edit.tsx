@@ -52,7 +52,7 @@ export default function ProfileEdit({ profile }: { profile: ProfileData }) {
                         className="group relative block h-44 w-full bg-gradient-to-br from-primary-deep via-primary to-accent"
                         style={coverPreview || profile.cover_url ? { backgroundImage: `url(${coverPreview ?? profile.cover_url})`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}
                     >
-                        <span className="absolute inset-0 flex items-center justify-center bg-ink/0 text-sm font-semibold text-white opacity-0 transition group-hover:bg-ink/40 group-hover:opacity-100">
+                        <span className="absolute inset-0 flex items-center justify-center bg-slate-950/0 text-sm font-semibold text-white opacity-0 transition group-hover:bg-slate-950/40 group-hover:opacity-100">
                             <Video size={16} className="mr-1.5" /> Change cover photo
                         </span>
                     </button>

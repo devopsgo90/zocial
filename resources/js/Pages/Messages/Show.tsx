@@ -160,7 +160,7 @@ export default function MessagesShow({ conversation, initialPage }: Props) {
 
     return (
         <AppLayout showRight={false}>
-            <div className="mx-auto flex h-[calc(100vh-140px)] max-w-2xl flex-col rounded-card border border-line/70 bg-white shadow-card md:h-[calc(100vh-120px)]">
+            <div className="mx-auto flex h-[calc(100vh-140px)] max-w-2xl flex-col rounded-card border border-line/70 bg-card shadow-card md:h-[calc(100vh-120px)]">
                 {/* header */}
                 <header className="flex items-center gap-3 border-b border-line px-4 py-2.5">
                     <button type="button" onClick={() => router.visit('/messages')} className="rounded-full p-1.5 text-ink-soft hover:bg-accent-soft" aria-label="Back to inbox">
@@ -243,7 +243,7 @@ export default function MessagesShow({ conversation, initialPage }: Props) {
                         maxLength={2000}
                         placeholder="Type a message…  (Enter to send, Shift+Enter for newline)"
                         aria-label="Message"
-                        className="max-h-32 min-h-10 flex-1 resize-y rounded-2xl border border-line bg-surface px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft/70 focus:border-primary focus:bg-white focus:outline-none focus:ring-2 focus:ring-accent/30"
+                        className="max-h-32 min-h-10 flex-1 resize-y rounded-2xl border border-line bg-surface px-4 py-2.5 text-sm text-ink placeholder:text-ink-soft/70 focus:border-primary focus:bg-card focus:outline-none focus:ring-2 focus:ring-accent/30"
                     />
                     <Button type="submit" aria-label="Send message" disabled={!body.trim()} loading={sending} className="!rounded-full !px-3.5">
                         <Send size={17} />
