@@ -2741,13 +2741,20 @@ a small user-site phase; Events stays hidden until a real spec exists.
             removed until specced. docs/route-map.md S1 route table +
             docs/user-guide.md new section 5 (examples, privacy, Events
             'not yet'); sections 5-10 renumbered.
-- [ ] TASK-275: Regression + production release
+- [x] TASK-275: Regression + production release
       Phase: S1 — Saved & Recent
       Priority: P0
       Dependencies: TASK-271 through TASK-274
       Criteria: full PHPUnit + Vitest + tsc + build green; additive
                 migration on prod; smoke /saved /recent live; tracker
                 closed
+      NOTE: 2026-12-26 06:40Z deploy stamp 20261226-064001 (snapshot kept;
+            rollback: deploy/deploy.sh --rollback 20261226-064001). Isolated
+            full suite before release: PHPUnit 420 passed (3958 assertions),
+            Vitest 96/96 (15 files), tsc rc0, build ok. Prod checks after:
+            post_saves table created (additive-only), users/posts counts
+            unchanged 56/596, all 3 S1 routes in the cached route table,
+            guest /saved + /recent -> 302 to site login, 0 ERROR log lines.
 
 
 ================================================================================
@@ -2781,6 +2788,6 @@ Phase  A8:  5 tasks  [x] Completed
 Phase  A9:  6 tasks  [x] Completed
 
 Phase A10:  8 tasks  [~] In progress (6/8; 269 waiting owner click-through, 270 = 24h watch scheduled 2026-12-27 06:10 UTC)
-Phase  S1:  5 tasks  [~] In progress (4/5, 275 = release)
+Phase  S1:  5 tasks  [x] Completed
 
 ================================================================================
