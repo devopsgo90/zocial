@@ -58,8 +58,6 @@ export default function LeftSidebar({ user }: { user: AuthUser }) {
                 <p className="px-3 pb-1.5 text-xs font-bold uppercase tracking-wide text-ink-soft">
                     Shortcuts
                 </p>
-                // S1/S2: all three shortcuts are live pages with the main-nav
-                // active rule (Events arrived with S2).
                 {[
                     { href: '/events', label: 'Events', icon: CalendarDays },
                     { href: '/saved', label: 'Saved', icon: Bookmark },
