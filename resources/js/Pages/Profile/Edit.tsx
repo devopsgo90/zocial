@@ -5,8 +5,9 @@ import Button from '@/Components/UI/Button';
 import Card from '@/Components/UI/Card';
 import { Input, Textarea } from '@/Components/UI/Input';
 import Select from '@/Components/UI/Select';
-import { ImagePlus, Video } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { ImagePlus } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import CoverPhotoEditor from '@/Components/Profile/CoverPhotoEditor';
 
 interface ProfileData {
     name: string;
@@ -22,9 +23,11 @@ interface ProfileData {
 
 export default function ProfileEdit({ profile }: { profile: ProfileData }) {
     const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
-    const [coverPreview, setCoverPreview] = useState<string | null>(null);
+    const [coverSource, setCoverSource] = useState<{ file: File; url: string } | null>(null);
+    const [coverReady, setCoverReady] = useState(false);
     const avatarInput = useRef<HTMLInputElement>(null);
     const coverInput = useRef<HTMLInputElement>(null);
+    const coverObjectUrl = useRef<string | null>(null);
 
     const { data, setData, patch, processing, errors } = useForm({
         _method: 'patch',
@@ -39,6 +42,27 @@ export default function ProfileEdit({ profile }: { profile: ProfileData }) {
         cover_photo: null as File | null,
     });
 
+    useEffect(() => {
+        return () => {
+            if (coverObjectUrl.current) URL.revokeObjectURL(coverObjectUrl.current);
+        };
+    }, []);
+
+    const handleCoverFile = (file: File | null) => {
+        if (!file) return;
+        if (coverObjectUrl.current) URL.revokeObjectURL(coverObjectUrl.current);
+        const url = URL.createObjectURL(file);
+        coverObjectUrl.current = url;
+        setCoverSource({ file, url });
+        setCoverReady(false);
+        setData('cover_photo', null);
+    };
+
+    const handleCoverCrop = (file: File | null) => {
+        setCoverReady(file !== null);
+        setData('cover_photo', file);
+    };
+
     return (
         <AppLayout showRight={false}>
             <div className="mx-auto max-w-2xl space-y-5">
@@ -46,25 +70,44 @@ export default function ProfileEdit({ profile }: { profile: ProfileData }) {
 
                 {/* cover */}
                 <Card padded={false} className="overflow-hidden">
-                    <button
-                        type="button"
-                        onClick={() => coverInput.current?.click()}
-                        className="group relative block h-44 w-full bg-gradient-to-br from-primary-deep via-primary to-accent"
-                        style={coverPreview || profile.cover_url ? { backgroundImage: `url(${coverPreview ?? profile.cover_url})`, backgroundSize: 'cover', backgroundPosition: 'center' } : undefined}
-                    >
-                        <span className="absolute inset-0 flex items-center justify-center bg-slate-950/0 text-sm font-semibold text-white opacity-0 transition group-hover:bg-slate-950/40 group-hover:opacity-100">
-                            <Video size={16} className="mr-1.5" /> Change cover photo
-                        </span>
-                    </button>
+                    {coverSource ? (
+                        <div className="p-4">
+                            <CoverPhotoEditor
+                                key={coverSource.file.name + '-' + coverSource.file.lastModified}
+                                src={coverSource.url}
+                                onCrop={handleCoverCrop}
+                            />
+                        </div>
+                    ) : (
+                        <div
+                            className="relative w-full bg-gradient-to-br from-primary-deep via-primary to-accent"
+                            style={{ aspectRatio: '1400 / 400' }}
+                        >
+                            {profile.cover_url ? (
+                                <img src={profile.cover_url} alt="" className="h-full w-full object-cover" />
+                            ) : (
+                                <div className="flex h-full w-full items-center justify-center px-6 text-center text-sm font-semibold text-white/80">
+                                    No cover photo yet
+                                </div>
+                            )}
+                        </div>
+                    )}
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-4 py-2.5">
+                        <p className="text-xs text-ink-soft">
+                            {coverSource ? 'Drag the photo to position it before saving.' : 'Choose a photo to use as your cover.'}
+                        </p>
+                        <Button type="button" variant="outline" size="sm" onClick={() => coverInput.current?.click()}>
+                            <ImagePlus size={15} /> Change cover photo
+                        </Button>
+                    </div>
                     <input
                         ref={coverInput}
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
                         className="hidden"
                         onChange={(e) => {
-                            const f = e.target.files?.[0] ?? null;
-                            setData('cover_photo', f);
-                            setCoverPreview(f ? URL.createObjectURL(f) : null);
+                            handleCoverFile(e.target.files?.[0] ?? null);
+                            e.target.value = '';
                         }}
                     />
                 </Card>
@@ -93,6 +136,7 @@ export default function ProfileEdit({ profile }: { profile: ProfileData }) {
                         className="mt-6 space-y-4"
                         encType="multipart/form-data"
                         onSubmit={(e) => {
+                            if (coverSource !== null && !coverReady) return;
                             e.preventDefault();
                             patch('/settings/profile', { forceFormData: true, preserveScroll: true });
                         }}
@@ -123,8 +167,8 @@ export default function ProfileEdit({ profile }: { profile: ProfileData }) {
                             <Button variant="ghost" type="button" onClick={() => window.history.back()}>
                                 Cancel
                             </Button>
-                            <Button type="submit" loading={processing}>
-                                Save changes
+                            <Button type="submit" loading={processing} disabled={coverSource !== null && !coverReady}>
+                                {coverSource !== null && !coverReady ? 'Preparing cover…' : 'Save changes'}
                             </Button>
                         </div>
                     </form>
