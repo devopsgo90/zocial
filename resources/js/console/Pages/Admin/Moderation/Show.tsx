@@ -149,7 +149,7 @@ function ActionForm({
                         onChange={(event) => setNote(event.target.value)}
                         rows={3}
                         maxLength={2000}
-                        className="w-full rounded-lg border border-line bg-white p-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-accent/30"
+                        className="w-full rounded-lg border border-line bg-card p-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-accent/30"
                         placeholder="Reason for this decision"
                     />
                     <div className="flex justify-end gap-2 pt-1">

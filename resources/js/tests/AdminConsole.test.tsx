@@ -127,6 +127,60 @@ describe('Admin console shell (TASK-207)', () => {
         expect(screen.getByRole('button', { name: /sign out/i })).toBeInTheDocument();
     });
 
+    it('top-bar theme toggle flips html.dark and persists', async () => {
+        const { unmount } = render(
+            <AdminLayout>
+                <div />
+            </AdminLayout>,
+        );
+
+        const user = userEvent.setup();
+        const btn = screen.getByRole('button', { name: /switch to dark mode/i });
+        expect(document.documentElement).not.toHaveClass('dark');
+
+        await user.click(btn);
+
+        expect(document.documentElement).toHaveClass('dark');
+        expect(localStorage.getItem('zocial.admin.theme')).toBe('dark');
+        expect(screen.getByRole('button', { name: /switch to light mode/i })).toBeInTheDocument();
+
+        await user.click(screen.getByRole('button', { name: /switch to light mode/i }));
+        expect(document.documentElement).not.toHaveClass('dark');
+        unmount();
+        localStorage.clear();
+    });
+
+    it('sidebar collapse button hides labels, keeps links, persists choice', async () => {
+        const { unmount } = render(
+            <AdminLayout>
+                <div />
+            </AdminLayout>,
+        );
+
+        const user = userEvent.setup();
+        // 'Dashboard' also appears as the page title in the top bar; target
+        // the sidebar label specifically.
+        expect(screen.getByRole('link', { name: 'Moderation' })).toBeInTheDocument();
+
+        await user.click(screen.getAllByRole('button', { name: /collapse menu/i })[0]!);
+
+        // labels gone from the rail; sidebar keeps icon-only links (the Link
+        // mock drops aria attrs, so assert by text absence of unique labels)
+        expect(screen.queryByText('Advertisements')).not.toBeInTheDocument();
+        expect(screen.queryByText('System Activity')).not.toBeInTheDocument();
+        // the page title in the top bar is independent of the rail state
+        expect(screen.getByText('Dashboard')).toBeInTheDocument();
+        expect(localStorage.getItem('zocial.admin.sidebar')).toBe('collapsed');
+
+        await user.click(screen.getAllByRole('button', { name: /expand menu/i })[0]!);
+        // expanded: rail labels return (Dashboard appears in rail + top bar)
+        expect(screen.getAllByText('Dashboard').length).toBe(2);
+        expect(screen.getByText('Advertisements')).toBeInTheDocument();
+        expect(localStorage.getItem('zocial.admin.sidebar')).toBe('expanded');
+        unmount();
+        localStorage.clear();
+    });
+
     it('shows the owner name in the top bar', () => {
         render(
             <AdminLayout>

@@ -15,6 +15,7 @@
     --color-accent: #a78bfa;
     --color-accent-soft: #ede9fe;
     --color-surface: #f8fafc;
+    --color-card: #ffffff;
     --color-ink: #1e293b;
     --color-ink-soft: #64748b;
     --color-line: #e5e7eb;
@@ -39,4 +40,42 @@
         40% { transform: scale(1.25); }
         100% { transform: scale(1); }
     }
+}
+
+/* Dark mode — same contract as the user site: a .dark class on <html> plus
+   token overrides (the console is fully token-driven after the bg-white ->
+   bg-card sweep). admin.blade ships a pre-paint script so first render is
+   already themed; consoleUi.ts exposes setTheme for the topbar toggle. */
+html.dark {
+    color-scheme: dark;
+
+    --color-surface: #0b1220;
+    --color-card: #121a2b;
+    --color-ink: #e6edf6;
+    --color-ink-soft: #93a4bd;
+    --color-line: #263349;
+    --color-accent-soft: #241d3f;
+    --color-primary: #a78bfa;
+    --color-primary-dark: #c4b5fd;
+    --color-primary-deep: #ddd6fe;
+    --shadow-card: 0 1px 3px 0 rgb(2 6 23 / 0.5), 0 1px 2px -1px rgb(2 6 23 / 0.4);
+    --shadow-pop: 0 10px 25px -5px rgb(2 6 23 / 0.6), 0 8px 10px -6px rgb(2 6 23 / 0.5);
+}
+
+/* Native form controls render their own chrome and ignore utility classes;
+   pin them to the palette so dark mode stays readable everywhere. */
+html.dark select,
+html.dark input,
+html.dark textarea {
+    background-color: var(--color-card);
+    color: var(--color-ink);
+}
+
+html.dark input[type='checkbox'] {
+    accent-color: var(--color-primary);
+}
+
+html.dark ::placeholder {
+    color: var(--color-ink-soft);
+    opacity: 0.8;
 }

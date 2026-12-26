@@ -104,7 +104,7 @@ export default function ModerationSettings() {
                                         max="1"
                                         name={`thresholds[${category.value}]`}
                                         defaultValue={settings.thresholds[category.value] ?? 0.65}
-                                        className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-accent/30"
+                                        className="h-10 w-full rounded-lg border border-line bg-card px-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-accent/30"
                                     />
                                 </div>
                             ))}
@@ -156,7 +156,7 @@ export default function ModerationSettings() {
                                     max="86400"
                                     name="pending_stale_seconds"
                                     defaultValue={settings.pending_stale_seconds}
-                                    className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-accent/30"
+                                    className="h-10 w-full rounded-lg border border-line bg-card px-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-accent/30"
                                 />
                             </div>
                             <div>
@@ -170,7 +170,7 @@ export default function ModerationSettings() {
                                     max="60"
                                     name="video_frame_interval"
                                     defaultValue={settings.video.frame_interval}
-                                    className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-accent/30"
+                                    className="h-10 w-full rounded-lg border border-line bg-card px-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-accent/30"
                                 />
                             </div>
                             <div>
@@ -184,7 +184,7 @@ export default function ModerationSettings() {
                                     max="30"
                                     name="video_max_frames"
                                     defaultValue={settings.video.max_frames}
-                                    className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-accent/30"
+                                    className="h-10 w-full rounded-lg border border-line bg-card px-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-accent/30"
                                 />
                             </div>
                         </div>
@@ -204,7 +204,7 @@ export default function ModerationSettings() {
                                     name="custom_terms"
                                     rows={5}
                                     defaultValue={settings.custom_terms.join('\n')}
-                                    className="w-full rounded-lg border border-line bg-white p-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-accent/30"
+                                    className="w-full rounded-lg border border-line bg-card p-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-accent/30"
                                     placeholder={"e.g. internal codename\nanother term"}
                                 />
                                 <p className="mt-1 text-xs text-ink-soft">
@@ -220,7 +220,7 @@ export default function ModerationSettings() {
                                     name="blocked_domains"
                                     rows={4}
                                     defaultValue={settings.blocked_domains.join('\n')}
-                                    className="w-full rounded-lg border border-line bg-white p-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-accent/30"
+                                    className="w-full rounded-lg border border-line bg-card p-3 text-sm text-ink outline-none focus:border-primary focus:ring-2 focus:ring-accent/30"
                                     placeholder={"spam-example.test\nbad-domain.example"}
                                 />
                                 <p className="mt-1 text-xs text-ink-soft">

@@ -111,7 +111,7 @@ export default function AdIndex({ ads, pagination, filters, counts }: Props) {
                     <select
                         value={filters.placement}
                         onChange={(event) => visitPlacement(event.target.value)}
-                        className="ml-auto rounded-input border border-line bg-white px-3 py-1 text-sm text-ink"
+                        className="ml-auto rounded-input border border-line bg-card px-3 py-1 text-sm text-ink"
                     >
                         <option value="all">All placements</option>
                         {Object.entries(PLACEMENTS).map(([value, label]) => (

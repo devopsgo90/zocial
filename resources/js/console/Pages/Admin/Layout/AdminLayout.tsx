@@ -3,19 +3,31 @@ import { Link, usePage } from '@inertiajs/react';
 import {
     Activity,
     BarChart3,
+    ChevronsLeft,
+    ChevronsRight,
     LayoutDashboard,
     LogOut,
     Megaphone,
     Menu,
+    Moon,
     Settings,
     Server,
     ShieldAlert,
+    Sun,
     Users,
     X,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Button from '@/Components/UI/Button';
 import type { SharedProps } from '@/Types';
+import {
+    applyTheme,
+    saveSidebar,
+    saveTheme,
+    sidebarCollapsed,
+    storedTheme,
+    type ConsoleTheme,
+} from '@/console/consoleUi';
 
 type NavItem = {
     label: string;
@@ -55,10 +67,39 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     const { auth, csrfToken, title, flash } = page.props;
     const [sidebarOpen, setSidebarOpen] = useState(false);
 
+    // Owner request 2026-12-26: light/dark switch in the top bar and a
+    // collapsible icon rail. Both persist in localStorage on the admin origin;
+    // the blade pre-paint script covers the pre-hydration gap (no flash).
+    const [theme, setTheme] = useState<ConsoleTheme>(() => storedTheme());
+    const [collapsed, setCollapsed] = useState<boolean>(() => sidebarCollapsed());
+
+    useEffect(() => {
+        applyTheme(theme);
+    }, [theme]);
+
+    function toggleTheme() {
+        const next: ConsoleTheme = theme === 'dark' ? 'light' : 'dark';
+
+        saveTheme(next);
+        applyTheme(next);
+        setTheme(next);
+    }
+
+    function toggleSidebar() {
+        const next = !collapsed;
+
+        saveSidebar(next);
+        setCollapsed(next);
+    }
+
     // Close the mobile drawer on every navigation.
     useEffect(() => {
         setSidebarOpen(false);
     }, [url]);
+
+    // Tailwind needs the literal class strings, so pick whole fragments here.
+    const rail = collapsed ? 'md:w-[76px]' : 'md:w-64';
+    const contentOffset = collapsed ? 'md:pl-[76px]' : 'md:pl-64';
 
     return (
         <div className="min-h-full bg-surface">
@@ -71,17 +112,18 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             )}
 
             <aside
-                className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-line bg-white transition-transform duration-200 md:translate-x-0 ${
+                className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-line bg-card transition-[width,transform] duration-200 ${rail} md:translate-x-0 ${
                     sidebarOpen ? 'translate-x-0' : '-translate-x-full'
                 }`}
+                id="console-sidebar"
                 aria-label="Console navigation"
             >
-                <div className="flex h-16 items-center gap-2.5 border-b border-line px-4">
+                <div className={`flex h-16 shrink-0 items-center gap-2.5 border-b border-line ${collapsed ? 'justify-center px-2' : 'px-4'}`}>
                     <span className="h-3 w-3 shrink-0 rounded-full bg-primary" aria-hidden="true" />
-                    <span className="truncate text-sm font-bold text-ink">Zocial Owner Console</span>
+                    {!collapsed && <span className="truncate text-sm font-bold text-ink">Zocial Owner Console</span>}
                     <button
                         type="button"
-                        className="ml-auto rounded p-1 text-ink-soft hover:bg-surface md:hidden"
+                        className={`ml-auto rounded p-1 text-ink-soft hover:bg-surface md:hidden ${collapsed ? 'hidden' : ''}`}
                         onClick={() => setSidebarOpen(false)}
                         aria-label="Close navigation"
                     >
@@ -90,21 +132,25 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 </div>
 
                 <nav className="flex-1 overflow-y-auto px-3 py-4">
-                    <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">Console</p>
+                    {!collapsed && (
+                        <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wide text-ink-soft">Console</p>
+                    )}
                     {NAV_ITEMS.map((item) => {
                         const Icon = item.icon;
                         if (item.soon) {
                             return (
                                 <div
                                     key={item.label}
-                                    className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-ink-soft"
+                                    className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-ink-soft ${collapsed ? 'justify-center px-2' : ''}`}
                                     title="Coming soon"
                                 >
                                     <Icon size={18} className="shrink-0" />
-                                    <span className="flex-1">{item.label}</span>
-                                    <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-primary-deep">
-                                        Soon
-                                    </span>
+                                    {!collapsed && <span className="flex-1">{item.label}</span>}
+                                    {!collapsed && (
+                                        <span className="rounded-md bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-primary-deep">
+                                            Soon
+                                        </span>
+                                    )}
                                 </div>
                             );
                         }
@@ -113,19 +159,39 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                             <Link
                                 key={item.label}
                                 href={item.href!}
+                                title={item.label}
+                                aria-label={item.label}
+                                aria-current={active ? 'page' : undefined}
                                 className={`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                                    active ? 'bg-accent-soft text-primary-dark' : 'text-ink hover:bg-surface'
-                                }`}
+                                    collapsed ? 'justify-center px-2' : ''
+                                } ${active ? 'bg-accent-soft text-primary-dark' : 'text-ink hover:bg-surface'}`}
                             >
-                                <Icon size={18} className={active ? 'text-primary' : 'text-ink-soft'} />
-                                {item.label}
+                                <Icon size={18} className={active ? 'shrink-0 text-primary' : 'shrink-0 text-ink-soft'} />
+                                {!collapsed && item.label}
                             </Link>
                         );
                     })}
                 </nav>
+
+                {/* Rail toggle at the bottom of the sidebar keeps the fold
+                    discoverable even while labels are hidden. */}
+                <div className="shrink-0 border-t border-line p-3">
+                    <button
+                        type="button"
+                        onClick={toggleSidebar}
+                        className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-ink-soft transition-colors hover:bg-surface hover:text-ink ${collapsed ? 'justify-center px-2' : ''}`}
+                        aria-expanded={!collapsed}
+                        aria-controls="console-sidebar"
+                        aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}
+                        title={collapsed ? 'Expand menu' : 'Collapse menu'}
+                    >
+                        {collapsed ? <ChevronsRight size={18} /> : <ChevronsLeft size={18} />}
+                        {!collapsed && 'Collapse'}
+                    </button>
+                </div>
             </aside>
 
-            <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-white/90 px-4 backdrop-blur sm:px-6 md:pl-64">
+            <header className={`sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-card/90 px-4 backdrop-blur sm:px-6 ${contentOffset}`}>
                 <button
                     type="button"
                     className="rounded-lg p-2 text-ink-soft hover:bg-surface hover:text-ink md:hidden"
@@ -135,9 +201,31 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                     <Menu size={20} />
                 </button>
 
+                <button
+                    type="button"
+                    onClick={toggleSidebar}
+                    className="hidden rounded-lg p-2 text-ink-soft hover:bg-surface hover:text-ink md:block"
+                    aria-expanded={!collapsed}
+                    aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}
+                    title={collapsed ? 'Expand menu' : 'Collapse menu'}
+                >
+                    {collapsed ? <ChevronsRight size={20} /> : <ChevronsLeft size={20} />}
+                </button>
+
                 <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-ink">{title ?? 'Owner Console'}</p>
                 </div>
+
+                <button
+                    type="button"
+                    onClick={toggleTheme}
+                    className="rounded-lg p-2 text-ink-soft hover:bg-surface hover:text-ink"
+                    aria-pressed={theme === 'dark'}
+                    aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                    title={theme === 'dark' ? 'Light mode' : 'Dark mode'}
+                >
+                    {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+                </button>
 
                 <span className="hidden truncate text-sm text-ink-soft sm:block">{auth.user?.name ?? 'Owner'}</span>
 
@@ -150,11 +238,11 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 </form>
             </header>
 
-            <main className="px-4 py-6 sm:px-6 md:pl-64">
+            <main className={`px-4 py-6 sm:px-6 ${contentOffset}`}>
                 {flash?.success && (
                     <div
                         role="status"
-                        className="mx-auto mb-4 max-w-5xl rounded-lg border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800"
+                        className="mx-auto mb-4 max-w-5xl rounded-lg border border-green-200 bg-green-50 px-4 py-2.5 text-sm text-green-800 dark:border-green-900 dark:bg-green-950 dark:text-green-200"
                     >
                         {flash.success}
                     </div>
@@ -162,7 +250,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
                 {flash?.info && (
                     <div
                         role="status"
-                        className="mx-auto mb-4 max-w-5xl rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-800"
+                        className="mx-auto mb-4 max-w-5xl rounded-lg border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm text-blue-800 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200"
                     >
                         {flash.info}
                     </div>

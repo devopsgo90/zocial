@@ -310,7 +310,7 @@ export default function AdminMonitoring({ poll }: { poll: Poll }) {
                                 type="datetime-local"
                                 value={draftFrom}
                                 onChange={(event) => setDraftFrom(event.target.value)}
-                                className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink"
+                                className="rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink"
                             />
                         </label>
                         <label className="text-sm">
@@ -319,7 +319,7 @@ export default function AdminMonitoring({ poll }: { poll: Poll }) {
                                 type="datetime-local"
                                 value={draftTo}
                                 onChange={(event) => setDraftTo(event.target.value)}
-                                className="rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink"
+                                className="rounded-lg border border-line bg-card px-3 py-2 text-sm text-ink"
                             />
                         </label>
                         <button type="button" onClick={applyCustom} className="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-white">

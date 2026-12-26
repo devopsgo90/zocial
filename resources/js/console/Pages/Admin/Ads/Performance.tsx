@@ -98,19 +98,19 @@ export default function AdminAdPerformance({ ad, totals, series }: Props) {
             </div>
 
             <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <div className="rounded-card border border-line/70 bg-white p-4 shadow-card">
+                <div className="rounded-card border border-line/70 bg-card p-4 shadow-card">
                     <p className="text-xs font-semibold uppercase text-ink-soft">Impressions</p>
                     <p className="mt-1 text-2xl font-bold text-ink tabular-nums">{formatNumber(totals.impressions)}</p>
                 </div>
-                <div className="rounded-card border border-line/70 bg-white p-4 shadow-card">
+                <div className="rounded-card border border-line/70 bg-card p-4 shadow-card">
                     <p className="text-xs font-semibold uppercase text-ink-soft">Clicks</p>
                     <p className="mt-1 text-2xl font-bold text-ink tabular-nums">{formatNumber(totals.clicks)}</p>
                 </div>
-                <div className="rounded-card border border-line/70 bg-white p-4 shadow-card">
+                <div className="rounded-card border border-line/70 bg-card p-4 shadow-card">
                     <p className="text-xs font-semibold uppercase text-ink-soft">CTR</p>
                     <p className="mt-1 text-2xl font-bold text-ink tabular-nums">{formatCtr(totals.ctr)}</p>
                 </div>
-                <div className="rounded-card border border-line/70 bg-white p-4 shadow-card">
+                <div className="rounded-card border border-line/70 bg-card p-4 shadow-card">
                     <p className="text-xs font-semibold uppercase text-ink-soft">Status</p>
                     <p className="mt-1 text-2xl font-bold text-ink">{ad.state_label}</p>
                 </div>

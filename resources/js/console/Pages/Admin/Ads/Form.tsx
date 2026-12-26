@@ -108,7 +108,7 @@ export default function AdForm({ ad, mode }: Props) {
                                 onChange={(event) => form.setData('title', event.target.value)}
                                 maxLength={255}
                                 required
-                                className="w-full rounded-input border border-line bg-white px-3 py-2 text-sm text-ink"
+                                className="w-full rounded-input border border-line bg-card px-3 py-2 text-sm text-ink"
                             />
                             {form.errors.title && <p className="mt-1 text-xs text-red-600">{form.errors.title}</p>}
                         </div>
@@ -119,7 +119,7 @@ export default function AdForm({ ad, mode }: Props) {
                                 value={form.data.description ?? ''}
                                 onChange={(event) => form.setData('description', event.target.value)}
                                 rows={3}
-                                className="w-full rounded-input border border-line bg-white px-3 py-2 text-sm text-ink"
+                                className="w-full rounded-input border border-line bg-card px-3 py-2 text-sm text-ink"
                             />
                             {form.errors.description && <p className="mt-1 text-xs text-red-600">{form.errors.description}</p>}
                         </div>
@@ -130,7 +130,7 @@ export default function AdForm({ ad, mode }: Props) {
                                 <select
                                     value={form.data.format}
                                     onChange={(event) => form.setData('format', event.target.value)}
-                                    className="w-full rounded-input border border-line bg-white px-3 py-2 text-sm text-ink"
+                                    className="w-full rounded-input border border-line bg-card px-3 py-2 text-sm text-ink"
                                 >
                                     <option value="banner">Banner</option>
                                     <option value="video">Video</option>
@@ -141,7 +141,7 @@ export default function AdForm({ ad, mode }: Props) {
                                 <select
                                     value={form.data.placement}
                                     onChange={(event) => form.setData('placement', event.target.value)}
-                                    className="w-full rounded-input border border-line bg-white px-3 py-2 text-sm text-ink"
+                                    className="w-full rounded-input border border-line bg-card px-3 py-2 text-sm text-ink"
                                 >
                                     <option value="feed_banner">Feed banner</option>
                                     <option value="feed_video">Feed video</option>
@@ -159,7 +159,7 @@ export default function AdForm({ ad, mode }: Props) {
                                 onChange={(event) => form.setData('destination_url', event.target.value)}
                                 placeholder="https://example.com"
                                 required
-                                className="w-full rounded-input border border-line bg-white px-3 py-2 text-sm text-ink"
+                                className="w-full rounded-input border border-line bg-card px-3 py-2 text-sm text-ink"
                             />
                             {form.errors.destination_url && <p className="mt-1 text-xs text-red-600">{form.errors.destination_url}</p>}
                         </div>
@@ -172,7 +172,7 @@ export default function AdForm({ ad, mode }: Props) {
                                     value={form.data.starts_at}
                                     onChange={(event) => form.setData('starts_at', event.target.value)}
                                     required
-                                    className="w-full rounded-input border border-line bg-white px-3 py-2 text-sm text-ink"
+                                    className="w-full rounded-input border border-line bg-card px-3 py-2 text-sm text-ink"
                                 />
                             </div>
                             <div>
@@ -181,7 +181,7 @@ export default function AdForm({ ad, mode }: Props) {
                                     type="datetime-local"
                                     value={form.data.ends_at}
                                     onChange={(event) => form.setData('ends_at', event.target.value)}
-                                    className="w-full rounded-input border border-line bg-white px-3 py-2 text-sm text-ink"
+                                    className="w-full rounded-input border border-line bg-card px-3 py-2 text-sm text-ink"
                                 />
                             </div>
                         </div>
