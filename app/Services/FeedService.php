@@ -25,7 +25,8 @@ class FeedService
                 // own-network timeline posts + posts inside groups the
                 // viewer belongs to (group attribution shown by PostResource)
                 $w->where(fn ($a) => $a->whereNull('group_id')->whereIn('user_id', $networkIds))
-                    ->orWhere(fn ($b) => $b->whereNotNull('group_id')->whereIn('group_id', $groupIds));
+                    ->orWhere(fn ($b) => $b->whereNotNull('group_id')->whereIn('group_id', $groupIds))
+                    ->orWhereHas('user', fn ($u) => $u->alwaysVisible());
             })
             ->visibleTo($user);
 

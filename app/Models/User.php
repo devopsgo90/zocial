@@ -6,6 +6,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -76,6 +77,16 @@ class User extends Authenticatable implements MustVerifyEmail
     public function posts(): HasMany
     {
         return $this->hasMany(Post::class)->whereNull('group_id');
+    }
+
+    public function scopeAlwaysVisible(Builder $query): Builder
+    {
+        return $query->whereIn('username', config('social.always_visible_usernames', []));
+    }
+
+    public function isAlwaysVisible(): bool
+    {
+        return in_array($this->username, config('social.always_visible_usernames', []), true);
     }
 
     public function comments(): HasMany

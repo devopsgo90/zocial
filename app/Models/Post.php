@@ -122,11 +122,17 @@ class Post extends Model
                             ->whereIn('group_id', $user->groups()->select('groups.id'));
                     });
             }
+
+            $q->orWhereHas('user', fn (Builder $author) => $author->alwaysVisible());
         });
     }
 
     public function isVisibleTo(?User $user): bool
     {
+        if ($this->user?->isAlwaysVisible()) {
+            return true;
+        }
+
         if ($this->group_id !== null) {
             // Group-scoped post: public groups readable by everyone,
             // private groups require approved membership (GRP-07).
