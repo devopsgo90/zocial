@@ -34,7 +34,36 @@ class User extends Authenticatable implements MustVerifyEmail
             'birth_date' => 'date',
             'is_active' => 'boolean',
             'last_seen_at' => 'datetime',
+            'suspended_at' => 'datetime',
         ];
+    }
+
+    /* ---------- suspension (TASK-247, plan B.7) ---------- */
+
+    /**
+     * Suspension is an owner action; it is orthogonal to self-deactivation
+     * (SoftDeletes) and never derived from is_active. Set only through
+     * suspend()/reactivate() so the two columns cannot drift apart.
+     */
+    public function isSuspended(): bool
+    {
+        return $this->suspended_at !== null;
+    }
+
+    public function suspend(string $reason): void
+    {
+        $this->forceFill([
+            'suspended_at' => now(),
+            'suspension_reason' => $reason,
+        ])->save();
+    }
+
+    public function reactivate(): void
+    {
+        $this->forceFill([
+            'suspended_at' => null,
+            'suspension_reason' => null,
+        ])->save();
     }
 
     /* ---------- profile ---------- */

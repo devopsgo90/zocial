@@ -2318,42 +2318,72 @@ PHASE A6: ADMIN PORTAL — ADVERTISEMENT INTEGRATION WITH ZOCIAL FRONTEND
 PHASE A7: ADMIN PORTAL — USER MANAGEMENT
 ================================================================================
 
-- [ ] TASK-247: Migration: users.suspended_at, users.suspension_reason
+- [x] TASK-247: Migration: users.suspended_at, users.suspension_reason
       Phase: A7 — User Management
       Priority: P0
       Dependencies: TASK-209
       Criteria: Nullable columns, no existing row changed; model helpers
                 isSuspended(), suspend(), reactivate()
+      NOTE: 2026-12-26 Migration 2026_12_26_040712 (down drops cleanly);
+            columns deliberately NOT fillable — set only via the model
+            helpers. Verified in zocial_test (migrate DONE, row data
+            untouched) and exercised by UserSuspensionEnforcementTest.
 
-- [ ] TASK-248: Suspension enforcement on the user site
+- [x] TASK-248: Suspension enforcement on the user site
       Phase: A7 — User Management
       Priority: P0
       Dependencies: TASK-247
       Criteria: Login refuses suspended accounts with a clear message;
                 EnsureNotSuspended logs out a suspended user on the next
                 request (finding F4); self-deactivation flow unchanged; tests
+      NOTE: 2026-12-26 Login guard runs BEFORE Auth::attempt (suspension
+            does not flip is_active) and before the deactivation
+            self-restore branch; EnsureNotSuspended appended to the web
+            group invalidates the session on next request. 5 tests incl.
+            self-restore regression (deactivated-only flow unchanged,
+            suspended+deactivated cannot self-restore). AuthenticationTest +
+            OwnerLoginTest unaffected.
 
-- [ ] TASK-249: Admin user list and search
+- [x] TASK-249: Admin user list and search
       Phase: A7 — User Management
       Priority: P0
       Dependencies: TASK-207
       Criteria: Search by name/username/email, status filter, sort,
                 pagination; columns: registered, last seen, status, counts
+      NOTE: 2026-12-26 GET /users (admin host): ilike search across
+            name/username/email (case-insensitive), status chips (all/
+            active/suspended/deactivated with counts), sortable
+            registered|last_seen|username headers, 25/page; counts are
+            true totals (global scopes bypassed for owner view).
 
-- [ ] TASK-250: Admin user detail
+- [x] TASK-250: Admin user detail
       Phase: A7 — User Management
       Priority: P0
       Dependencies: TASK-249
       Criteria: Profile, registration date, activity summary, posts with
                 moderation status, account status, link from Moderation Center
+      NOTE: 2026-12-26 GET /users/{id} with withTrashed int-param resolution
+            (deactivated accounts inspectable); posts/comments with
+            moderation status + removed flags, moderation_cases, owner-action
+            audit history. "review user profile" link added to the
+            Moderation Center show page.
 
-- [ ] TASK-251: Suspend and reactivate actions
+- [x] TASK-251: Suspend and reactivate actions
       Phase: A7 — User Management
       Priority: P0
       Dependencies: TASK-248, TASK-250
       Criteria: Confirmation dialogs, required reason on suspend, audited,
                 user notified; no delete action anywhere in the portal (route-
                 table test)
+      NOTE: 2026-12-26 POST-only suspend (confirm+reason>=3 chars) /
+            reactivate (confirm); window.confirm dialogs in UI; both write
+            admin_audit_logs (users.suspended/users.reactivated with reason)
+            and notify the user via new AccountStatus notification.
+            Route-table test enumerates every admin.users.* route: only
+            index/show/suspend/reactivate exist, no DELETE/PUT/PATCH method
+            anywhere. Full evidence: AdminUserManagementTest (6) +
+            AdminUsers.test.tsx (3) + phase suites; whole project:
+            PHPUnit 373 passed (3385 assertions), Vitest 83/83, tsc+build ok.
 
 
 ================================================================================
@@ -2544,7 +2574,7 @@ Phase  A3: 11 tasks  [x] Completed
 Phase  A4: 15 tasks  [x] Completed
 Phase  A5:  7 tasks  [x] Completed
 Phase  A6:  4 tasks  [x] Completed
-Phase  A7:  5 tasks  [ ] Not started
+Phase  A7:  5 tasks  [x] Completed
 Phase  A8:  5 tasks  [ ] Not started
 Phase  A9:  6 tasks  [ ] Not started
 Phase A10:  8 tasks  [ ] Not started

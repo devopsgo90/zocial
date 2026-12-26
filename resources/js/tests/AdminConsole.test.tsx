@@ -41,12 +41,13 @@ describe('Admin console shell (TASK-207)', () => {
         for (const label of ['Dashboard', 'Monitoring', 'Moderation', 'Advertisements', 'Users', 'Analytics', 'Settings']) {
             expect(screen.getAllByText(label).length).toBeGreaterThan(0);
         }
-        // Two areas are not built yet — labelled "Soon", not navigable.
-        // Dashboard, Monitoring, Moderation, Advertisements (TASK-238) and
-        // Settings (TASK-208, password change) are live.
-        expect(screen.getAllByText('Soon')).toHaveLength(2);
+        // One area is not built yet — labelled "Soon", not navigable.
+        // Dashboard, Monitoring, Moderation, Advertisements (TASK-238),
+        // Users (TASK-249) and Settings (TASK-208, password change) are live.
+        expect(screen.getAllByText('Soon')).toHaveLength(1);
         expect(screen.getByRole('link', { name: /moderation/i })).toHaveAttribute('href', '/moderation');
         expect(screen.getByRole('link', { name: /advertisements/i })).toHaveAttribute('href', '/ads');
+        expect(screen.getByRole('link', { name: /users/i })).toHaveAttribute('href', '/users');
         expect(screen.getByRole('link', { name: /dashboard/i })).toHaveClass('bg-accent-soft');
         expect(screen.getByRole('link', { name: /monitoring/i })).toHaveAttribute('href', '/monitoring');
     });

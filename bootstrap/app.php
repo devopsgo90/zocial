@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\ConfigureOwnerSession;
 use App\Http\Middleware\EnforceHostBoundary;
+use App\Http\Middleware\EnsureNotSuspended;
 use App\Http\Middleware\EnsureOwnerIpAllowlist;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\SecureHeaders;
@@ -46,6 +47,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             HandleInertiaRequests::class,
             TouchLastSeen::class,
+            EnsureNotSuspended::class,
             SecureHeaders::class,
         ]);
         $middleware->alias([

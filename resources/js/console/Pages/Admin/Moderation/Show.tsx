@@ -210,6 +210,12 @@ export default function ModerationShow() {
                                     {moderation.author?.username && (
                                         <span className="text-ink-soft">@{moderation.author.username}</span>
                                     )}
+                                    {/* TASK-250: link from the Moderation Center to user management. */}
+                                    {moderation.author?.id && (
+                                        <a href={`/users/${moderation.author.id}`} className="text-primary-deep hover:underline">
+                                            review user profile
+                                        </a>
+                                    )}
                                     {moderation.post_id && (
                                         <a
                                             href={`/posts/${moderation.post_id}`}

@@ -18,6 +18,19 @@ class AuthenticatedSessionController extends Controller
         $credentials = $request->validated();
         $remember = (bool) ($credentials['remember'] ?? false);
 
+        // TASK-248 (plan B.7): an owner-suspended account is refused with its
+        // reason even when the password is correct, and before the
+        // deactivation-reactivation branch — a suspended user cannot
+        // self-restore by logging in. Checked up front because suspension
+        // does not flip is_active, so Auth::attempt() would otherwise pass.
+        $account = User::withTrashed()->where('email', $credentials['email'])->first();
+
+        if ($account !== null && $account->isSuspended() && Hash::check($credentials['password'], $account->password)) {
+            throw ValidationException::withMessages([
+                'email' => 'This account is suspended: '.$account->suspension_reason.'. Contact the site owner to appeal.',
+            ]);
+        }
+
         // Deactivated (soft-deleted) accounts may be reactivated with correct credentials.
         if (! Auth::attempt(['email' => $credentials['email'], 'password' => $credentials['password'], 'is_active' => true], $remember)) {
             $trashed = User::onlyTrashed()->where('email', $credentials['email'])->first();

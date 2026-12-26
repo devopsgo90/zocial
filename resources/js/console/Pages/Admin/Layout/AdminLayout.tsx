@@ -31,7 +31,7 @@ const NAV_ITEMS: NavItem[] = [
     { label: 'Monitoring', href: '/monitoring', icon: Activity },
     { label: 'Moderation', href: '/moderation', icon: ShieldAlert },
     { label: 'Advertisements', href: '/ads', icon: Megaphone },
-    { label: 'Users', icon: Users, soon: true },
+    { label: 'Users', href: '/users', icon: Users },
     { label: 'Analytics', icon: BarChart3, soon: true },
     // TASK-208: password change lives here (live route with reauth support).
     { label: 'Settings', href: '/settings/password', icon: Settings },

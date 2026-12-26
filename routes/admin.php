@@ -10,6 +10,7 @@ use App\Http\Controllers\Admin\ModerationSettingsController;
 use App\Http\Controllers\Admin\OwnerPasswordController;
 use App\Http\Controllers\Admin\OwnerSessionController;
 use App\Http\Controllers\Admin\TwoFactorController;
+use App\Http\Controllers\Admin\UserController;
 use App\Http\Middleware\EnsureOwner;
 use App\Http\Middleware\EnsureOwnerReauth;
 use Illuminate\Http\Request;
@@ -130,6 +131,15 @@ Route::middleware(['auth:owner', EnsureOwner::class])->group(function (): void {
     // TASK-242: performance report (impressions, clicks, CTR, day chart).
     Route::get('/ads/{advertisement}/performance', [AdvertisementController::class, 'performance'])
         ->name('ads.performance');
+
+    // TASK-249/250/251: owner user management. List + detail are GETs;
+    // suspend/reactivate are POST-only (audit convention) with confirm
+    // dialogs and a required reason. There is deliberately NO delete or
+    // edit route for users anywhere in the portal.
+    Route::get('/users', UserController::class.'@index')->name('users.index');
+    Route::get('/users/{user}', UserController::class.'@show')->whereNumber('user')->name('users.show');
+    Route::post('/users/{user}/suspend', UserController::class.'@suspend')->whereNumber('user')->name('users.suspend');
+    Route::post('/users/{user}/reactivate', UserController::class.'@reactivate')->whereNumber('user')->name('users.reactivate');
 
     Route::get('/__me', fn (Request $request) => [
         'id' => $request->user()?->getAuthIdentifier(),
