@@ -109,6 +109,13 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('comments', fn (Request $request) => Limit::perMinute(10)->by($request->user()?->id ?: $request->ip()));
 
+        // TASK-241: ad tracking beacons. Generous enough for infinite scroll
+        // (one impression per visible ad card), low enough that a scripted
+        // viewer cannot pump the counters; the 30-min dedupe is the real
+        // guard, throttling covers ad-flooding across many ads.
+        RateLimiter::for('ads-impression', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()));
+        RateLimiter::for('ads-click', fn (Request $request) => Limit::perMinute(30)->by($request->user()?->id ?: $request->ip()));
+
         // ADMIN-07: owner login 5/min per email+IP and per IP, plus a
         // 10-per-15-min per-account password lock (OwnerSessionController).
         RateLimiter::for('admin-login', fn (Request $request) => [

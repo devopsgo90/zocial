@@ -2214,21 +2214,34 @@ PHASE A5: ADMIN PORTAL — ADVERTISEMENT MANAGEMENT BACKEND
                 not ended), per placement, rotation, 30 s cache invalidated on
                 ad change; tests with time travel across start and end
 
-- [ ] TASK-241: Impression and click tracking
+- [x] TASK-241: Impression and click tracking
       Phase: A5 — Advertisement Backend
       Priority: P0
       Dependencies: TASK-240
       Criteria: Beacon endpoint with per-viewer 30 min Redis dedupe; click
                 endpoint records then redirects to the stored destination
                 only; upsert into ad_daily_stats; throttled; tests
+      NOTE: 2026-12-26 AdTrackingService + Ads/AdTrackingController on the
+            user host (GET /ads/{ad}/impression 204, GET /ads/{ad}/click 302
+            to stored destination only); Cache::add SET-NX dedupe 1800 s
+            keyed by sha256(viewer), atomic upsert per (ad, date);
+            throttle:ads-impression 60/min, ads-click 30/min. Verified:
+            tests/Feature/Ads/AdTrackingTest.php 13 passed, 168 assertions.
 
-- [ ] TASK-242: Advertisement performance reports
+- [x] TASK-242: Advertisement performance reports
       Phase: A5 — Advertisement Backend
       Priority: P1
       Dependencies: TASK-241
       Criteria: Per-ad impressions, clicks, CTR, status and by-date chart;
                 totals equal ad_daily_stats sums; wording says impressions,
                 not unique users
+      NOTE: 2026-12-26 GET /ads/{ad}/performance (admin host) renders
+            Admin/Ads/Performance: totals + CTR + state badge + zero-filled
+            daily TimeSeriesChart + daily table; totals summed from
+            ad_daily_stats rows, same rows as the series. Verified:
+            tests/Feature/Admin/AdPerformanceTest.php (5) +
+            AdminAdPerformance.test.tsx (3); whole suite 344 passed,
+            3193 assertions; tsc + build clean.
 
 
 ================================================================================
@@ -2496,7 +2509,7 @@ Phase  A1:  8 tasks  [x] Completed
 Phase  A2: 11 tasks  [x] Completed
 Phase  A3: 11 tasks  [x] Completed
 Phase  A4: 15 tasks  [x] Completed
-Phase  A5:  7 tasks  [~] In progress (3/7)
+Phase  A5:  7 tasks  [x] Completed
 Phase  A6:  4 tasks  [ ] Not started
 Phase  A7:  5 tasks  [ ] Not started
 Phase  A8:  5 tasks  [ ] Not started

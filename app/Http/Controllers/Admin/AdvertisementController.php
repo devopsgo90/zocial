@@ -4,13 +4,17 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\AdvertisementRequest;
+use App\Models\AdDailyStat;
 use App\Models\Advertisement;
 use App\Services\AdDeliveryService;
 use App\Services\AdMediaService;
 use App\Services\AuditLogger;
+use Carbon\Carbon;
+use Carbon\CarbonPeriod;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -204,6 +208,77 @@ class AdvertisementController extends Controller
             'Cache-Control' => 'private, max-age=300',
             'X-Content-Type-Options' => 'nosniff',
         ]);
+    }
+
+    /**
+     * TASK-242: performance report for one advertisement (plan B.6
+     * "Reporting"). Every number comes from ad_daily_stats: the totals are
+     * the sum of the same rows that feed the chart, so page and table can
+     * never disagree. CTR is clicks / impressions as a percentage; null when
+     * nothing was impressed yet (rendered as an em dash, never 0 %).
+     *
+     * Day buckets are zero-filled from the first counted day through today
+     * while that window is <= 400 days; a longer history falls back to
+     * data-only days so the payload cannot explode — the totals stay over
+     * all rows either way because they are summed from the table, not the
+     * chart.
+     */
+    public function performance(Advertisement $advertisement): Response
+    {
+        $rows = AdDailyStat::query()
+            ->where('advertisement_id', $advertisement->id)
+            ->orderBy('date')
+            ->get();
+
+        $impressions = (int) $rows->sum('impressions');
+        $clicks = (int) $rows->sum('clicks');
+
+        return Inertia::render('Admin/Ads/Performance', [
+            'title' => 'Ad performance',
+            'ad' => $this->payload($advertisement),
+            'totals' => [
+                'impressions' => $impressions,
+                'clicks' => $clicks,
+                'ctr' => $impressions > 0 ? round($clicks / $impressions * 100, 2) : null,
+            ],
+            'series' => $this->performanceSeries($rows),
+        ]);
+    }
+
+    /**
+     * @param  Collection<int, AdDailyStat>  $rows
+     * @return list<array{bucket: string, impressions: int, clicks: int, ctr: float|null}>
+     */
+    private function performanceSeries($rows): array
+    {
+        if ($rows->isEmpty()) {
+            return [];
+        }
+
+        $byDate = $rows->mapWithKeys(fn (AdDailyStat $row): array => [
+            $row->date->toDateString() => $row,
+        ]);
+
+        $first = $byDate->keys()->first();
+        $last = now()->toDateString();
+        $span = Carbon::parse($first)->diffInDays($last);
+
+        if ($span <= 400) {
+            $dates = collect(CarbonPeriod::create($first, '1 day', $last))
+                ->map(fn (Carbon $day): string => $day->toDateString())
+                ->all();
+        } else {
+            $dates = $byDate->keys()->all();
+        }
+
+        return array_map(fn (string $date): array => [
+            'bucket' => $date,
+            'impressions' => $byDate[$date]?->impressions ?? 0,
+            'clicks' => $byDate[$date]?->clicks ?? 0,
+            'ctr' => ($impressed = $byDate[$date]?->impressions ?? 0) > 0
+                ? round(($byDate[$date]->clicks / $impressed) * 100, 2)
+                : null,
+        ], $dates);
     }
 
     private function attributes(array $data, ?array $media, bool $isActive): array

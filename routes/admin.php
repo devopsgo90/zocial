@@ -127,6 +127,9 @@ Route::middleware(['auth:owner', EnsureOwner::class])->group(function (): void {
         ->name('ads.destroy');
     Route::get('/ads/{advertisement}/media', [AdvertisementController::class, 'media'])
         ->name('ads.media');
+    // TASK-242: performance report (impressions, clicks, CTR, day chart).
+    Route::get('/ads/{advertisement}/performance', [AdvertisementController::class, 'performance'])
+        ->name('ads.performance');
 
     Route::get('/__me', fn (Request $request) => [
         'id' => $request->user()?->getAuthIdentifier(),

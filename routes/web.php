@@ -48,6 +48,14 @@ Route::middleware(['auth', ...(config('app.require_email_verification') ? ['veri
     Route::patch('/posts/{post}', [App\Http\Controllers\PostController::class, 'update'])->name('posts.update');
     Route::delete('/posts/{post}', [App\Http\Controllers\PostController::class, 'destroy'])->name('posts.destroy');
     Route::post('/posts/{post}/like', [App\Http\Controllers\PostLikeController::class, 'store'])->name('posts.like');
+
+    // TASK-241: ad tracking endpoints (plan B.6). GET beacons by design —
+    // same-origin counter increments, deduped per viewer for 30 min and
+    // throttled; they never mutate user data, so no CSRF surface.
+    Route::get('/ads/{advertisement}/impression', [App\Http\Controllers\Ads\AdTrackingController::class, 'impression'])
+        ->middleware('throttle:ads-impression')->name('ads.impression');
+    Route::get('/ads/{advertisement}/click', [App\Http\Controllers\Ads\AdTrackingController::class, 'click'])
+        ->middleware('throttle:ads-click')->name('ads.click');
     Route::post('/posts/{post}/share', [App\Http\Controllers\PostShareController::class, 'store'])->name('posts.share');
 
     /* Phase 8 — friends, followers, comments */

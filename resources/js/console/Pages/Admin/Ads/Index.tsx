@@ -170,6 +170,10 @@ export default function AdIndex({ ads, pagination, filters, counts }: Props) {
                                                 <a href={`/ads/${ad.id}/edit`} className="text-sm font-medium text-primary-deep hover:underline">
                                                     Edit
                                                 </a>
+                                                {/* TASK-242: performance report (impressions, clicks, CTR). */}
+                                                <a href={`/ads/${ad.id}/performance`} className="text-sm font-medium text-primary-deep hover:underline">
+                                                    Performance
+                                                </a>
                                                 <button type="button" onClick={() => toggle(ad)} className="text-sm text-ink-soft hover:underline">
                                                     {ad.is_active ? 'Deactivate' : 'Activate'}
                                                 </button>
