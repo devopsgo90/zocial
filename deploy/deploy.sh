@@ -63,7 +63,7 @@ composer "${COMPOSER_ARGS[@]}"
 npm ci --ignore-scripts
 
 echo "== [4/7] brief maintenance window (< a few seconds) =="
-php artisan down --secret=deploy-$(date +%s | tail -c 6) --retry=10
+php artisan down --retry=10
 
 echo "== [5/7] migrations + frontend build =="
 php artisan migrate --force
