@@ -20,7 +20,7 @@ class PostResource extends JsonResource
 
         return [
             'id' => $post->id,
-            'author' => new UserBriefResource($post->loadMissing('user')->user),
+            'author' => (new UserBriefResource($post->loadMissing('user')->user))->resolve($request),
             'type' => $post->type,
             'content' => $post->content,
             'visibility' => $post->visibility,
@@ -47,7 +47,7 @@ class PostResource extends JsonResource
                 : null,
             'media' => PostMediumResource::collection(
                 $post->loadMissing('media')->media
-            ),
+            )->resolve($request),
             'group' => $post->group_id ? [
                 'id' => $post->group?->id,
                 'name' => $post->group?->name,

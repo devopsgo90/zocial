@@ -137,6 +137,40 @@ export interface CommentsPage {
     total: number;
 }
 
+export interface ActivityPage<T> {
+    data: T[];
+    next_cursor: string | null;
+}
+
+export interface CommentPostContext {
+    id: number;
+    content: string | null;
+    author: AuthUser;
+    group: { id: number; name: string; slug: string } | null;
+    media: MediaItem[];
+    created_at: string;
+    permalink: string;
+}
+
+export interface ProfileComment {
+    id: number;
+    content: string;
+    author: AuthUser;
+    parent_id: number | null;
+    created_at: string;
+    edited_at: string | null;
+    likes_count: number;
+    liked_by_me: boolean;
+    is_own: boolean;
+    post: CommentPostContext | null;
+}
+
+export interface ProfileActivity {
+    posts: ActivityPage<Post>;
+    comments: ActivityPage<ProfileComment>;
+    shares: ActivityPage<Post>;
+}
+
 export interface FriendRequest {
     id: number;
     sender: AuthUser;

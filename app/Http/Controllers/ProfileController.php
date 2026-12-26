@@ -4,12 +4,16 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Http\Resources\PersonResource;
+use App\Http\Resources\PostMediumResource;
+use App\Http\Resources\PostResource;
+use App\Models\Comment;
 use App\Models\Friendship;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\FriendService;
 use App\Services\MediaService;
 use App\Services\StatsCache;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -19,6 +23,8 @@ use Inertia\Response;
 
 class ProfileController extends Controller
 {
+    private const ACTIVITY_PER_PAGE = 10;
+
     public function __construct(
         private readonly MediaService $media,
         private readonly FriendService $friends,
@@ -30,19 +36,6 @@ class ProfileController extends Controller
 
         $viewer = $request->user();
         $isSelf = $viewer && $viewer->id === $user->id;
-        $canSeePosts = $isSelf || ($viewer && $viewer->isFriendsWith($user)) || $user->profile_visibility === 'public';
-
-        $posts = Post::query()
-            ->with(['user', 'media' => fn ($q) => $q->select('id', 'post_id', 'file_path', 'file_type', 'thumbnail_path')])
-            ->where('user_id', $user->id)
-            ->whereNull('group_id')
-            ->when(! $canSeePosts, fn ($q) => $q->where('visibility', Post::VISIBILITY_PUBLIC))
-            ->when($viewer && ! $isSelf, fn ($q) => $q->where(fn ($w) => $w
-                ->where('visibility', Post::VISIBILITY_PUBLIC)
-                ->when($viewer->isFriendsWith($user), fn ($fw) => $fw->orWhere('visibility', Post::VISIBILITY_FRIENDS))))
-            ->latest('created_at')
-            ->cursorPaginate(10)
-            ->withQueryString();
 
         $pending = $viewer && ! $isSelf ? Friendship::pendingBetween($viewer, $user) : null;
 
@@ -84,8 +77,102 @@ class ProfileController extends Controller
                 ])->values(),
                 'blocked_either_way' => $viewer && ! $isSelf && $this->friends->blockedEitherWay($viewer, $user),
             ],
-            'posts' => $posts,
+            'activity' => [
+                'posts' => $this->activityPage(
+                    Post::query()
+                        ->where('user_id', $user->id)
+                        ->whereNull('shared_post_id')
+                        ->visibleTo($viewer)
+                        ->with(['user', 'media', 'group'])
+                        ->latest('created_at')->orderByDesc('id'),
+                    'activity_posts',
+                    fn (Post $post) => (new PostResource($post))->resolve($request),
+                ),
+                'comments' => $this->activityPage(
+                    Comment::query()
+                        ->where('user_id', $user->id)
+                        ->whereHas('post', fn ($q) => $q->visibleTo($viewer))
+                        ->with(['post.user', 'post.media', 'post.group', 'user'])
+                        ->latest('created_at')->orderByDesc('id'),
+                    'activity_comments',
+                    fn (Comment $comment) => $this->commentPayload($comment, $request),
+                ),
+                'shares' => $this->activityPage(
+                    Post::query()
+                        ->where('user_id', $user->id)
+                        ->whereNotNull('shared_post_id')
+                        ->visibleTo($viewer)
+                        ->with(['user', 'media', 'group', 'sharedPost.user', 'sharedPost.media', 'sharedPost.group'])
+                        ->latest('created_at')->orderByDesc('id'),
+                    'activity_shares',
+                    fn (Post $post) => (new PostResource($post))->resolve($request),
+                ),
+            ],
         ]);
+    }
+
+    /**
+     * One cursor-paginated activity tab. Each tab uses its own cursor key so a
+     * "load more" on one tab never advances the others.
+     *
+     * @return{data: array<int, mixed>, next_cursor: string|null}
+     */
+    private function activityPage(Builder $query, string $cursorKey, callable $map): array
+    {
+        $page = $query->cursorPaginate(self::ACTIVITY_PER_PAGE, ['*'], $cursorKey);
+
+        return [
+            'data' => collect($page->items())->map($map)->values()->all(),
+            'next_cursor' => $page->nextCursor()?->encode(),
+        ];
+    }
+
+    /**
+     * A comment by the profile user, with the parent post rendered as context.
+     *
+     * @return array<string, mixed>
+     */
+    private function commentPayload(Comment $comment, Request $request): array
+    {
+        $post = $comment->post;
+        $author = $comment->user;
+
+        $postData = $post ? [
+            'id' => $post->id,
+            'content' => $post->content,
+            'author' => [
+                'id' => $post->user->id,
+                'name' => $post->user->name,
+                'username' => $post->user->username,
+                'avatar_url' => $post->user->avatar_path ? route('media.show', $post->user->avatar_path) : null,
+            ],
+            'group' => $post->group ? [
+                'id' => $post->group->id,
+                'name' => $post->group->name,
+                'slug' => $post->group->slug,
+            ] : null,
+            'media' => PostMediumResource::collection($post->media)->resolve($request),
+            'created_at' => $post->created_at?->toIso8601String(),
+            'permalink' => route('posts.show', $post->id),
+        ] : null;
+
+        return [
+            'id' => $comment->id,
+            'content' => $comment->body,
+            'author' => [
+                'id' => $author->id,
+                'name' => $author->name,
+                'username' => $author->username,
+                'avatar_url' => $author->avatar_path ? route('media.show', $author->avatar_path) : null,
+            ],
+            'parent_id' => $comment->parent_id,
+            'created_at' => $comment->created_at?->toIso8601String(),
+            'edited_at' => $comment->edited_at?->toIso8601String(),
+            'likes_count' => $comment->likes_count,
+            'liked_by_me' => false,
+            'is_own' => true,
+            'post' => $postData,
+        ];
     }
 
     /**
