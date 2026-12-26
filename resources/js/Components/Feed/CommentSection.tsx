@@ -7,7 +7,11 @@ import { Textarea } from '@/Components/UI/Input';
 import { useToast } from '@/Components/UI/Toast';
 import { jsonRequest } from '@/Utils/api';
 import timeAgo from '@/Utils/timeAgo';
+import { usePage } from '@inertiajs/react';
 import { MessageCircleOff, Pencil, ThumbsUp, Trash2, X } from 'lucide-react';
+import Dropdown from '@/Components/UI/Dropdown';
+import LikersPanel from '@/Components/Feed/LikersPopover';
+import type { SharedProps } from '@/Types';
 import { useState } from 'react';
 import type { Comment, Post } from '@/Types';
 
@@ -96,6 +100,8 @@ function CommentItem({ comment, postId, isRoot = false, depth = 0 }: { comment: 
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [showReplies, setShowReplies] = useState(false);
 
+    const page = usePage() as unknown as SharedProps;
+
     const reply = useForm({ body: '', parent_id: String(comment.id) });
     const edit = useForm({ body: comment.content });
 
@@ -167,15 +173,28 @@ function CommentItem({ comment, postId, isRoot = false, depth = 0 }: { comment: 
                     )}
 
                     <div className="mt-1 flex items-center gap-3 text-xs font-semibold text-ink-soft">
-                        <button
-                            type="button"
-                            onClick={toggleLike}
-                            aria-pressed={liked}
-                            className={`flex items-center gap-1 transition active:scale-95 ${liked ? 'text-primary' : 'hover:text-primary-dark'}`}
+                        <Dropdown
+                            trigger={
+                                <button
+                                    type="button"
+                                    aria-haspopup="dialog"
+                                    aria-label={liked ? 'Lihat siapa yang menyukai' : 'Siapa yang menyukai'}
+                                    aria-pressed={liked}
+                                    className={`flex items-center gap-1 transition active:scale-95 ${liked ? 'text-primary' : 'hover:text-primary-dark'}`}
+                                >
+                                    <ThumbsUp size={13} fill={liked ? 'currentColor' : 'none'} className={liked ? 'animate-pop' : ''} />
+                                    {likeCount > 0 ? likeCount : 'Like'}
+                                </button>
+                            }
+                            widthClass="w-72"
                         >
-                            <ThumbsUp size={13} fill={liked ? 'currentColor' : 'none'} className={liked ? 'animate-pop' : ''} />
-                            {likeCount > 0 ? likeCount : 'Like'}
-                        </button>
+                            <LikersPanel
+                                url={`/comments/${comment.id}/likes`}
+                                liked={liked}
+                                myId={page.auth?.user?.id ?? null}
+                                onToggleLike={toggleLike}
+                            />
+                        </Dropdown>
                         {isRoot && depth < 2 && (
                             <button type="button" onClick={() => setReplying((v) => !v)} className="hover:text-primary-dark">
                                 Reply

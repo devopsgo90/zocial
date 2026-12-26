@@ -52,6 +52,11 @@ Route::middleware(['auth', ...(config('app.require_email_verification') ? ['veri
     Route::patch('/posts/{post}', [App\Http\Controllers\PostController::class, 'update'])->name('posts.update');
     Route::delete('/posts/{post}', [App\Http\Controllers\PostController::class, 'destroy'])->name('posts.destroy');
     Route::post('/posts/{post}/like', [App\Http\Controllers\PostLikeController::class, 'store'])->name('posts.like');
+    // TASK-283: "who liked" lists behind the heart/love button.
+    Route::get('/posts/{post}/likes', [App\Http\Controllers\PostLikeController::class, 'index'])
+        ->name('posts.likes');
+    Route::get('/comments/{comment}/likes', [App\Http\Controllers\CommentLikeListController::class, 'index'])
+        ->name('comments.likes');
 
     // TASK-276..278 (S2): events. Static /events/create before the {event}
     // (slug) wildcard, matching the ads/posts convention.
