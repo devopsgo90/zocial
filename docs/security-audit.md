@@ -127,3 +127,19 @@ dev server: 28/28).
 ```sh
 deploy/admin-security-probes.sh          # production: expect 28/28 (no DEV flag)
 ```
+
+### Production probe run (2026-12-26 06:02Z, post-A9 deploy)
+
+`deploy/admin-security-probes.sh` against zocial.live + admin.zocial.live:
+**30/31 PASS**. The one remaining FAIL is `public/robots.txt` answered by
+nginx on the admin host — a static file that predates any PHP routing, so
+it disappears only when the owner reruns the tightened
+`deploy/setup-root-admin-vhost.sh` (adds `location = /robots.txt { return
+404; }`, nginx-level XFO DENY + noindex; app-level headers already pass).
+
+The run also surfaced a deployment gap: production `.env` lacked
+`ADMIN_DOMAIN`, so `config:cache` baked the default `admin.localhost` and
+the whole portal 404'd on its real hostname. Fixed by appending
+`ADMIN_DOMAIN=admin.zocial.live` + rebuilding config/route/view caches.
+`deploy/deploy.sh` caches config, so any future host rename needs the env
+key plus a cache rebuild — noted in docs/launch-checklist.md.

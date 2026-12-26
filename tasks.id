@@ -2494,6 +2494,12 @@ PHASE A9: ADMIN PORTAL — SECURITY TESTING
             static robots.txt answered on admin host -> web-group liveness
             route + vhost 404s). Owner: rerun
             sudo bash deploy/setup-root-admin-vhost.sh, then prod probes.
+            Production run 2026-12-26 06:02Z: 30/31 PASS — the single FAIL
+            is static public/robots.txt served by the OLD admin nginx block
+            (covered by the owner vhost rerun). This run also exposed that
+            prod .env lacked ADMIN_DOMAIN (config:cache had baked
+            admin.localhost, silently dead-hosting the portal); fixed by
+            appending ADMIN_DOMAIN=admin.zocial.live + cache rebuild.
 - [x] TASK-259: Upload attack tests
       Phase: A9 — Security Testing
       Priority: P0

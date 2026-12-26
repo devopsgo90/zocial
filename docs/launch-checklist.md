@@ -108,3 +108,17 @@ Status column at the bottom records the launch.
 | Date/time | ____ |
 | Snapshot id used | ____ |
 | Notes | ____ |
+
+## Admin portal host configuration (added 2026-12-26, A9/A10)
+
+- Production `.env` must define `ADMIN_DOMAIN=admin.zocial.live`; admin
+  routes bind to that hostname and `config:cache` bakes it — a missing key
+  silently 404s the entire portal (hit during A9 prod probes; fixed).
+- After any change to that key: `php artisan config:cache route:cache
+  view:cache` (or a full `deploy/deploy.sh`).
+- Owner root step: rerun `sudo bash
+  deploy/setup-root-admin-vhost.sh` (tightened in A9: nginx-level
+  X-Frame-Options DENY, X-Robots-Tag noindex, `location = /robots.txt
+  return 404`, `location = /up return 404`).
+- Verify: `deploy/admin-security-probes.sh` -> expect 31/31 PASS
+  (30/31 before the vhost rerun).
