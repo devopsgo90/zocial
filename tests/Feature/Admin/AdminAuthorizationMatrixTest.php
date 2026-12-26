@@ -135,8 +135,8 @@ class AdminAuthorizationMatrixTest extends TestCase
 
             $uri = $route->uri();
             $uri = str_replace(
-                ['{advertisement}', '{moderation}', '{medium}', '{user}'],
-                [$this->ad->id, $this->mod->id, $this->medium->id, $this->socialUser->id],
+                ['{advertisement}', '{moderation}', '{medium}', '{user}', '{path}'],
+                [$this->ad->id, $this->mod->id, $this->medium->id, $this->socialUser->id, 'avatars/probe.jpg'],
                 $uri,
             );
 

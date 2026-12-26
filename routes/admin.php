@@ -3,12 +3,13 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Admin\AdvertisementController;
-use App\Http\Controllers\Admin\MetricsController;
 use App\Http\Controllers\Admin\AnalyticsController;
+use App\Http\Controllers\Admin\MetricsController;
 use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\ModerationMediaController;
 use App\Http\Controllers\Admin\ModerationSettingsController;
 use App\Http\Controllers\Admin\OwnerPasswordController;
+use App\Http\Controllers\Admin\OwnerProfileMediaController;
 use App\Http\Controllers\Admin\OwnerSessionController;
 use App\Http\Controllers\Admin\SettingsController;
 use App\Http\Controllers\Admin\SystemActivityController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Admin\TwoFactorController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Middleware\EnsureOwner;
 use App\Http\Middleware\EnsureOwnerReauth;
+use App\Services\AdminRuntimeSettings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -63,12 +65,12 @@ Route::middleware(['auth:owner', EnsureOwner::class])->group(function (): void {
     // poll is passed through so the client uses the same cadence as config.
     Route::get('/dashboard', fn () => Inertia::render('Admin/Overview', [
         'title' => 'Dashboard',
-        'poll' => \App\Services\AdminRuntimeSettings::poll(),
+        'poll' => AdminRuntimeSettings::poll(),
     ]))->name('dashboard');
 
     Route::get('/monitoring', fn () => Inertia::render('Admin/Monitoring', [
         'title' => 'Monitoring',
-        'poll' => \App\Services\AdminRuntimeSettings::poll(),
+        'poll' => AdminRuntimeSettings::poll(),
     ]))->name('monitoring');
 
     // TASK-204: recovery codes — display once (fresh session flag), dismiss,
@@ -114,6 +116,13 @@ Route::middleware(['auth:owner', EnsureOwner::class])->group(function (): void {
     // Owner-only preview of private media for flagged content.
     Route::get('/moderation/media/{medium}', [ModerationMediaController::class, 'show'])
         ->name('moderation.media');
+
+    // Owner-portal profile-art stream: the public /media/{path} is web-guard
+    // authenticated, so portal pages must load avatars from this host
+    // instead (fix: all admin avatars rendered broken).
+    Route::get('/user-media/{path}', [OwnerProfileMediaController::class, 'show'])
+        ->where('path', '(?:avatars|covers)/.+')
+        ->name('user_media.show');
 
     // TASK-238: advertisement CRUD. The static /ads/create route is
     // registered before the {advertisement} wildcard routes; media is the

@@ -190,7 +190,7 @@ class UserController extends Controller
             'name' => $u->name,
             'username' => $u->username,
             'email' => $u->email,
-            'avatar_url' => $u->avatar_path ? route('media.show', $u->avatar_path) : null,
+            'avatar_url' => $u->avatar_path ? route('admin.user_media.show', $u->avatar_path) : null,
             'registered_at' => $u->created_at?->toIso8601String(),
             'last_seen_at' => $u->last_seen_at?->toIso8601String(),
             'status' => $this->status($u),

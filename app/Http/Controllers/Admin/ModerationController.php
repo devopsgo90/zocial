@@ -110,7 +110,7 @@ class ModerationController extends Controller
                 'id' => $item->user->id,
                 'name' => $item->user->name,
                 'username' => $item->user->username,
-                'avatar_url' => $item->user->avatar_path ? route('media.show', $item->user->avatar_path) : null,
+                'avatar_url' => $item->user->avatar_path ? route('admin.user_media.show', $item->user->avatar_path) : null,
                 'members_since' => $item->user->created_at?->toIso8601String(),
                 'posts_total' => Post::withoutGlobalScope(Post::GLOBAL_SCOPE)->where('user_id', $item->user->id)->count(),
                 'posts_approved' => Post::withoutGlobalScope(Post::GLOBAL_SCOPE)
@@ -270,7 +270,7 @@ class ModerationController extends Controller
                 'id' => $item->user->id,
                 'name' => $item->user->name,
                 'username' => $item->user->username,
-                'avatar_url' => $item->user->avatar_path ? route('media.show', $item->user->avatar_path) : null,
+                'avatar_url' => $item->user->avatar_path ? route('admin.user_media.show', $item->user->avatar_path) : null,
             ] : null,
             'excerpt' => $this->excerpt($item),
             'content' => $item === null ? null : ($item instanceof Post ? (string) $item->content : (string) $item->body),
