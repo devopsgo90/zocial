@@ -2860,7 +2860,7 @@ event cover uploads.
             ics escaping, range formatting). Docs: route-map S2 table +
             user-guide section 5 'Events' rewritten.
 
-- [ ] TASK-281: Regression + production release
+- [x] TASK-281: Regression + production release
       Phase: S2 — Events
       Priority: P0
       Dependencies: TASK-276 through TASK-280
@@ -2896,9 +2896,18 @@ Phase  A6:  4 tasks  [x] Completed
 Phase  A7:  5 tasks  [x] Completed
 Phase  A8:  5 tasks  [x] Completed
 Phase  A9:  6 tasks  [x] Completed
+      NOTE: 2026-12-26 07:16Z deploy stamp 20261226-071615 (rollback:
+            deploy/deploy.sh --rollback 20261226-071615). Only the two new
+            tables were created (events, event_attendees; evt_rows=0, no
+            existing table touched). Pre/post counts: users unchanged 56;
+            posts/comments deltas during the window are organic live
+            traffic (597/1904), not migration side effects. 8 events.*
+            routes in the cached route table; guest /events, /events/create,
+            /events/{slug} -> 302; guest RSVP POST -> 419 (CSRF); /health
+            all true; queue worker up post-restart; 0 production.ERROR.
 
 Phase A10:  8 tasks  [~] In progress (6/8; 269 waiting owner click-through, 270 = 24h watch scheduled 2026-12-27 06:10 UTC)
 Phase  S1:  5 tasks  [x] Completed
-Phase  S2:  6 tasks  [~] In progress (5/6, 281 = release)
+Phase  S2:  6 tasks  [x] Completed
 
 ================================================================================
