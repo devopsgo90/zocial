@@ -2867,11 +2867,38 @@ event cover uploads.
       Criteria: full PHPUnit/Vitest/tsc/build green; additive migrations on
                 prod; guest + authenticated smoke live; tracker closed
 
+
+---
+
+## PHASE S3 — Console look & feel (admin portal)
+
+Owner request 2026-12-26: improve the admin portal — dark mode switch in
+the horizontal bar, and a fold/unfold button for the sidebar.
+
+- [x] TASK-282: Admin console dark mode + collapsible rail
+      Phase: S3 — Console look & feel
+      Priority: P1
+      Dependencies: None
+      Criteria: Sun/Moon toggle in the top bar persisting per browser and
+                applied before first paint; sidebar collapses to an
+                icon-only rail via a labelled control (top bar and sidebar
+                footer) with state persisted; no light flash on dark load;
+                existing console pages readable in both themes
+      NOTE: 2026-12-26 admin.css gained --color-card + html.dark palette
+            (same contract as the user site) + native control rules; all
+            console bg-white surfaces swept to bg-card; consoleUi.ts
+            persists zocial.admin.theme/zocial.admin.sidebar; blade
+            pre-paint script kills the FOUC (verified in live login HTML);
+            AdminLayout rail 76px collapsed with aria/title kept. Dev
+            e3c1ee3 -> live c2336f7, deploy 20261226-073710; live built
+            admin CSS contains the dark tokens; Vitest 105/105 (2 new
+            shell tests), tsc rc0, build ok, admin PHP subsets green.
+
 ================================================================================
 SUMMARY
 ================================================================================
 
-Total Tasks:   281  (190 platform + 80 admin portal + 5 saved/recent + 6 events)
+Total Tasks:   282  (190 platform + 80 admin portal + 5 saved/recent + 6 events + 1 console-ux)
 Phase  1: 12 tasks  [x] Completed
 Phase  2: 11 tasks  [x] Completed
 Phase  3: 13 tasks  [x] Completed
@@ -2909,5 +2936,6 @@ Phase  A9:  6 tasks  [x] Completed
 Phase A10:  8 tasks  [~] In progress (6/8; 269 waiting owner click-through, 270 = 24h watch scheduled 2026-12-27 06:10 UTC)
 Phase  S1:  5 tasks  [x] Completed
 Phase  S2:  6 tasks  [x] Completed
+Phase  S3:  1 task   [x] Completed
 
 ================================================================================
