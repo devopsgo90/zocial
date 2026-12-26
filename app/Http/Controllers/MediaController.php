@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Group;
 use App\Models\Post;
 use App\Models\PostMedium;
+use App\Models\User;
 use App\Services\MediaService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -50,6 +51,20 @@ class MediaController extends Controller
             // fetch their own pending media while it is under review.
             abort_unless($isAuthor || $post->moderation_status === Post::MODERATION_APPROVED, 404);
             abort_unless($post->isVisibleTo($user), 404);
+        } elseif (str_starts_with($path, 'avatars/') || str_starts_with($path, 'covers/')) {
+            // Regression fix (2026-12-26): the TASK-223 rewrite dropped the
+            // profile-art pass-through, so every avatar/cover URL — all of
+            // them built with route('media.show', path) — fell into the
+            // final abort(404) and profile pictures looked broken. Same
+            // reference-based gate as group art: the file serves only while
+            // some existing user's avatar_path/cover_photo_path points at
+            // it, so replaced or account-deleted images stop resolving.
+            $isProfileArt = User::query()
+                ->where('avatar_path', $path)
+                ->orWhere('cover_photo_path', $path)
+                ->exists();
+
+            abort_unless($isProfileArt, 404);
         } elseif (str_starts_with($path, 'groups/')) {
             // Group covers/avatars are not post media. Their availability
             // follows the existing rule (artwork attached to a group), while

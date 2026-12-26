@@ -2057,6 +2057,11 @@ PHASE A4: ADMIN PORTAL — CONTENT MODERATION ENGINE AND MODERATION CENTER
                 for posts the viewer may see and that are published (or own);
                 regression test: friends/private and flagged media return 404
                 for other users
+      NOTE: 2026-12-26 production regression found and fixed — the rewrite
+            left avatars/ and covers/ falling into the final abort(404), so
+            profile pictures never rendered. Added a reference-based
+            profile-art branch (path must still be some user's
+            avatar_path/cover_photo_path). tests/Feature/ProfileAvatarMediaTest.php (4).
 
 - [x] TASK-224: Moderation core: provider interface, result object, categories, settings
       Phase: A4 — Moderation Engine & Center
