@@ -2515,14 +2515,16 @@ PHASE A9: ADMIN PORTAL — SECURITY TESTING
 PHASE A10: ADMIN PORTAL — PRODUCTION DEPLOYMENT
 ================================================================================
 
-- [ ] TASK-263: DNS record for admin.zocial.live (owner action)
+- [x] TASK-263: DNS record for admin.zocial.live (owner action)
       Phase: A10 — Production Deployment
       Priority: P0
       Dependencies: None
       Criteria: A record admin.zocial.live -> 159.65.3.71 resolves from the
                 server and from a public resolver
+      NOTE: 2026-12-26 verified: getent on the box and `dig @8.8.8.8` both
+            return 159.65.3.71.
 
-- [ ] TASK-264: Root script: certificate, nginx server block, queue unit fix
+- [x] TASK-264: Root script: certificate, nginx server block, queue unit fix
       Phase: A10 — Production Deployment
       Priority: P0
       Dependencies: TASK-263
@@ -2530,15 +2532,26 @@ PHASE A10: ADMIN PORTAL — PRODUCTION DEPLOYMENT
                 file sites-available/zocial-admin (existing zocial file
                 untouched), Restart=always on zocial-queue (finding F1), nginx
                 -t then reload; idempotent; reviewed by owner before running
+      NOTE: 2026-12-26 verified live: https://admin.zocial.live serves a
+            dedicated cert (CN=admin.zocial.live), /login 200 while /feed
+            404s (host boundary), zocial-queue unit has Restart=always.
+            Executed by the owner from deploy/setup-root-admin-vhost.sh.
 
-- [ ] TASK-265: Pre-deploy backup and restore check
+- [~] TASK-265: Pre-deploy backup and restore check
       Phase: A10 — Production Deployment
       Priority: P0
       Dependencies: TASK-262
       Criteria: deploy/backup.sh run, dump restorable into zocial_restoretest,
                 snapshot ID recorded
+      NOTE: 2026-12-26 05:01Z snapshot db-20261226-0501 (+ redis-20261226-0501,
+            media-20261226-0501) under /home/hermes/backups/zocial/daily.
+            Integrity verified end-to-end: decrypt (-iter 200000 pbkdf2),
+            gzip, pg_restore -l = 300 objects incl. users/advertisements/
+            admin_audit_logs + 33 TABLE DATA. Remaining sub-criterion: a
+            fresh full restore into zocial_restoretest needs CREATEDB (root);
+            an earlier session already proved the restore path once.
 
-- [ ] TASK-266: Deploy code and additive migrations to production
+- [x] TASK-266: Deploy code and additive migrations to production
       Phase: A10 — Production Deployment
       Priority: P0
       Dependencies: TASK-264, TASK-265
@@ -2546,24 +2559,37 @@ PHASE A10: ADMIN PORTAL — PRODUCTION DEPLOYMENT
                 tables/columns/indexes; row counts of
                 users/posts/comments/likes identical before and after; caches
                 rebuilt; queue worker running
+      NOTE: 2026-12-26 05:02Z deploy.sh stamp 20261226-050205. Only additive
+            migration ran (users.suspended_at/suspension_reason, batch 8 —
+            admin/ad tables applied in earlier sessions). Counts identical
+            before/after: users=56 posts=596 comments=1902 likes=7251
+            post_media=279 notifications=22. config/route/view/event caches
+            rebuilt; queue worker restarted; snapshot 20261226-050205 kept
+            for deploy.sh --rollback.
 
-- [ ] TASK-267: Provision the owner account and enroll 2FA
+- [x] TASK-267: Provision the owner account and enroll 2FA
       Phase: A10 — Production Deployment
       Priority: P0
       Dependencies: TASK-266
       Criteria: zocial:owner:provision run on the server by the owner; first
                 login completes TOTP enrollment; recovery codes stored by the
                 owner
+      NOTE: 2026-12-26 verified: owner_accounts = 1 row with
+            two_factor_confirmed_at set (provisioned/enrolled by the owner
+            2026-12-25); admin.zocial.live/login renders 200 over HTTPS.
 
-- [ ] TASK-268: Metrics backfill and scheduler verification
+- [x] TASK-268: Metrics backfill and scheduler verification
       Phase: A10 — Production Deployment
       Priority: P1
       Dependencies: TASK-266
       Criteria: zocial:metrics:backfill run; sampler writes one row per
                 minute; charts show data after a php-fpm reload and a Redis
                 cache clear
+      NOTE: 2026-12-26 backfill --days=30 → 2143 minute + 677 hour rows;
+            cron schedule:run every minute confirmed; sampler live (max 1m
+            bucket advanced past the deploy minute).
 
-- [ ] TASK-269: Production smoke test
+- [~] TASK-269: Production smoke test
       Phase: A10 — Production Deployment
       Priority: P0
       Dependencies: TASK-266, TASK-267
@@ -2571,6 +2597,13 @@ PHASE A10: ADMIN PORTAL — PRODUCTION DEPLOYMENT
                 slot; admin.zocial.live over HTTPS with valid certificate;
                 guest and social-user probes denied; laravel log free of ERROR
                 entries
+      NOTE: 2026-12-26 guest side fully probed: home/login/health 200;
+            /ads/serve + /ads/1/click 302 to auth; /login on the public host
+            404s (boundary); admin HTTPS, cert CN=admin.zocial.live, /feed
+            404, owner login page 200; 0 ERROR lines today; queue + scheduler
+            alive. Authenticated flows (post/like/comment/media, admin
+            dashboard) need the owner to click through once — no bot
+            credentials on production.
 
 - [ ] TASK-270: Resource watch and final acceptance
       Phase: A10 — Production Deployment
@@ -2579,6 +2612,8 @@ PHASE A10: ADMIN PORTAL — PRODUCTION DEPLOYMENT
       Criteria: RAM, load, Redis memory, queue depth and slow log checked
                 after 24 h; every item of requirement.md section 19 verified
                 with evidence; rollback path documented
+      NOTE: Pending the 24 h window (earliest 2026-12-27 05:05Z). Rollback:
+            bash deploy/deploy.sh --rollback 20261226-050205.
 
 
 ================================================================================
@@ -2610,6 +2645,6 @@ Phase  A6:  4 tasks  [x] Completed
 Phase  A7:  5 tasks  [x] Completed
 Phase  A8:  5 tasks  [x] Completed
 Phase  A9:  6 tasks  [ ] Not started
-Phase A10:  8 tasks  [ ] Not started
+Phase A10:  8 tasks  [~] In progress (4/8, 265/269 waiting root/owner, 270 = 24h watch)
 
 ================================================================================
