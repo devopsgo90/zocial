@@ -2465,14 +2465,19 @@ PHASE A8: ADMIN PORTAL — ANALYTICS AND AUDIT LOGGING
 PHASE A9: ADMIN PORTAL — SECURITY TESTING
 ================================================================================
 
-- [ ] TASK-257: Authorization matrix test
+- [x] TASK-257: Authorization matrix test
       Phase: A9 — Security Testing
       Priority: P0
       Dependencies: TASK-209 through TASK-256
       Criteria: Every admin route x {guest, social user, owner without 2FA,
                 owner} asserted; only the last column succeeds
 
-- [ ] TASK-258: Live security probes script
+      NOTE: 2026-12-26 AdminAuthorizationMatrixTest: scans every
+            domain-bound admin route, asserts {guest, social user,
+            owner-without-2FA marker} are each denied (401/403/login
+            redirect) and the full owner reaches all of them; entry
+            routes bounce authenticated columns. 5 tests / 217 assertions.
+- [x] TASK-258: Live security probes script
       Phase: A9 — Security Testing
       Priority: P0
       Dependencies: TASK-257
@@ -2480,7 +2485,16 @@ PHASE A9: ADMIN PORTAL — SECURITY TESTING
                 host boundary 404s, headers (DENY, noindex, HSTS), cookie
                 flags; run against the dev server and later production
 
-- [ ] TASK-259: Upload attack tests
+      NOTE: 2026-12-26 deploy/admin-security-probes.sh (28 checks:
+            boundary, auth walls, CSRF 419, headers, cookie flags via raw
+            Set-Cookie, throttle 429, traversal/IDOR shapes, leak grep).
+            Dev run 28/28. Findings fixed: F-A9-2 (admin XFO was
+            SAMEORIGIN, no noindex -> SecureHeaders host-aware DENY +
+            X-Robots-Tag; vhost script tightened) and F-A9-3 (/up +
+            static robots.txt answered on admin host -> web-group liveness
+            route + vhost 404s). Owner: rerun
+            sudo bash deploy/setup-root-admin-vhost.sh, then prod probes.
+- [x] TASK-259: Upload attack tests
       Phase: A9 — Security Testing
       Priority: P0
       Dependencies: TASK-237
@@ -2488,7 +2502,18 @@ PHASE A9: ADMIN PORTAL — SECURITY TESTING
                 long video, path traversal names all rejected; stored files
                 never served with an executable type
 
-- [ ] TASK-260: Moderation bypass tests
+      NOTE: 2026-12-26 AdUploadAttacksTest: 11 tests / 76 assertions
+            against the real POST /ads endpoint: PHP disguised as
+            jpeg/mp4 (sniff), gif polyglot (mimes gate), png+PHP trailer
+            (strict decode refuses; trailer-free control stores as webp),
+            SVG with spoofed extension, .php extension, oversized at the
+            runtime limit, 3 s video vs video_max_seconds=1 via ffprobe,
+            traversal-shaped filenames (UUID check on stored path),
+            streams only image/*|video/* + nosniff. F-A9-1 found+fixed:
+            corrupted media_path made streams throw
+            PathTraversalDetected (500) -> controllers now 404 anything
+            outside ads/ before touching disk.
+- [x] TASK-260: Moderation bypass tests
       Phase: A9 — Security Testing
       Priority: P0
       Dependencies: TASK-234
@@ -2496,14 +2521,28 @@ PHASE A9: ADMIN PORTAL — SECURITY TESTING
                 URL, search and trending leaks, comment on hidden post — all
                 blocked
 
-- [ ] TASK-261: Full regression
+      NOTE: 2026-12-26 ModerationBypassTest: 7 tests / 26 assertions:
+            hidden post 404-indistinguishable for non-authors (author
+            channel intentional, verdict marked in payload), comment/
+            like/share refused with zero rows written, no feed/search
+            leak, hidden comment invisible on approved host post,
+            approved->edited post re-enters review (pipeline keyword
+            proven), remove-after-approve hides instantly, private-group
+            membership refusal precedes moderation logic.
+- [x] TASK-261: Full regression
       Phase: A9 — Security Testing
       Priority: P0
       Dependencies: TASK-257 through TASK-260
       Criteria: Complete PHPUnit suite, Vitest suite, tsc and production build
                 pass in the dev clone; counts recorded
 
-- [ ] TASK-262: Security audit document update
+      NOTE: 2026-12-26 clean isolated reruns: PHPUnit 406 passed
+            (3867 assertions), Vitest 88/88 (14 files), tsc --noEmit rc0,
+            npm run build ok. Earlier "1 failed"/"13 failed" reports were
+            cross-process interference on the shared test DB (two suites
+            hitting zocial_test at once) -> not regressions; discipline:
+            never run two suites against zocial_test concurrently.
+- [x] TASK-262: Security audit document update
       Phase: A9 — Security Testing
       Priority: P1
       Dependencies: TASK-261
@@ -2511,6 +2550,12 @@ PHASE A9: ADMIN PORTAL — SECURITY TESTING
                 evidence and residual risks
 
 
+      NOTE: 2026-12-26 docs/security-audit.md gained the section
+            "Owner Admin Portal - A9 hardening pass": control matrix
+            (A01/A03/A05/A07/A08 + content hiding + audit completeness)
+            with test/evidence names, findings F-A9-1..3 (all fixed in
+            code), harness notes, and the post-vhost-rerun prod probe
+            checklist. docs/api.md /up row updated.
 ================================================================================
 PHASE A10: ADMIN PORTAL — PRODUCTION DEPLOYMENT
 ================================================================================
@@ -2644,7 +2689,7 @@ Phase  A5:  7 tasks  [x] Completed
 Phase  A6:  4 tasks  [x] Completed
 Phase  A7:  5 tasks  [x] Completed
 Phase  A8:  5 tasks  [x] Completed
-Phase  A9:  6 tasks  [ ] Not started
+Phase  A9:  6 tasks  [x] Completed
 Phase A10:  8 tasks  [~] In progress (4/8, 265/269 waiting root/owner, 270 = 24h watch)
 
 ================================================================================

@@ -41,6 +41,10 @@ Route::get('/', function () {
 // TASK-183: monitoring probe (public, boolean-only payload).
 Route::get('/health', \App\Http\Controllers\HealthController::class)->name('health');
 
+// Framework liveness path — deliberately UNNAMED so EnforceHostBoundary
+// (admin route names only) never serves it on the admin host (TASK-258).
+Route::get('/up', fn () => new \Illuminate\Http\Response('OK', 200, ['Content-Type' => 'text/plain']));
+
 Route::middleware(['auth', ...(config('app.require_email_verification') ? ['verified'] : [])])->group(function () {
     Route::get('/feed', [App\Http\Controllers\PostController::class, 'index'])->name('feed');
     Route::post('/posts', [App\Http\Controllers\PostController::class, 'store'])

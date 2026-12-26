@@ -23,7 +23,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
-        health: '/up',
+        // TASK-258: /up is registered inside the web group (routes/web.php)
+        // instead of the framework's middleware-free health shortcut, so the
+        // host boundary can 404 it on the admin domain.
+        health: null,
         then: function (): void {
             // Owner Admin Portal (ADM-05/ADM-06): admin.* names only ever
             // resolve on config('admin.domain'), and EnforceHostBoundary

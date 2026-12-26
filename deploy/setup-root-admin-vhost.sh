@@ -67,13 +67,21 @@ server {
     client_max_body_size 110M;
 
     add_header Strict-Transport-Security "max-age=31536000" always;
-    add_header X-Frame-Options "SAMEORIGIN" always;
+    # ADM-13: the portal is never framed and never indexed (tightened after
+    # the TASK-258 probe run found SAMEORIGIN here).
+    add_header X-Frame-Options "DENY" always;
+    add_header X-Robots-Tag "noindex, nofollow" always;
     add_header X-Content-Type-Options "nosniff" always;
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
 
     gzip on;
     gzip_types text/plain text/css application/json application/javascript image/svg+xml;
+
+    # TASK-258: static public/ files (robots.txt) and the framework liveness
+    # path must not answer on the admin host.
+    location = /robots.txt { return 404; }
+    location = /up { return 404; }
 
     location / { try_files \$uri \$uri/ /index.php?\$query_string; }
     location ^~ /build/ {

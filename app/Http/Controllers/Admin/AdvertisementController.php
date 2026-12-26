@@ -200,7 +200,11 @@ class AdvertisementController extends Controller
     {
         $path = $advertisement->media_path;
 
-        abort_if($path === null || ! Storage::disk('media')->exists($path), 404);
+        // Same defence-in-depth as the user-site stream: traversal-shaped or
+        // off-prefix paths (corrupted rows) 404 instead of throwing.
+        abort_if($path === null || ! str_starts_with($path, 'ads/'), 404);
+
+        abort_if(! Storage::disk('media')->exists($path), 404);
 
         return Storage::disk('media')->response($path, null, [
             'Content-Type' => $advertisement->mime_type ?: 'application/octet-stream',

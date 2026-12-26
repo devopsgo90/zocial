@@ -78,3 +78,52 @@ Evidence layers: automated tests (`tests/Feature/SecurityHardeningTest.php`,
 - Full probe suite re-run over TLS: sensitive paths 403/404, CSRF 419,
   guest JSON 401, login throttle 429, https-only session cookie.
 - Remaining watch items now live in `docs/launch-checklist.md` §9.
+
+## Owner Admin Portal — A9 hardening pass (2026-12-26)
+
+Scope: the whole admin surface added in phases A1–A8 (host
+`admin.zocial.live`, guard `owner`, Inertia console). Evidence layers:
+`AdminAuthorizationMatrixTest`, `AdUploadAttacksTest`,
+`ModerationBypassTest`, `AdminAuditCoverageTest`, plus the new
+`deploy/admin-security-probes.sh` live suite (28 checks, run against the
+dev server: 28/28).
+
+| Control | Status | Evidence |
+|---|---|---|
+| A01 Authorization matrix | ✅ | Every admin-host route probed as {guest, social user, owner-without-2FA, owner}; only the last column reaches the handler (217 assertions incl. entry-route bounces; `admin.users` exposes no delete verb at all — route-table test). |
+| A03 Injection | ✅ | Portal queries are Eloquent/bound; audit viewer filters bind; `test_sql_injection_payloads_are_harmless` still green. |
+| A05 Misconfiguration | ✅ fixed | Findings F-A9-2/F-A9-3 below (framing headers, `/up`, `robots.txt` on the admin host). |
+| A07 Auth/Session | ✅ | Dedicated `zocial_owner_session` cookie (HttpOnly, SameSite=Strict, Secure over TLS, distinct name/domain so a leaked public cookie cannot replay), idle+absolute expiry, 2FA marker enforced fail-closed, login throttle live-verified (429 ≤7 attempts), reauth window for 2FA management. |
+| A08 Upload integrity | ✅ | `AdUploadAttacksTest` (11 tests/76 assertions): PHP-as-jpeg/mp4 rejected at content sniff, GIF polyglot at the mimes gate, PNG+PHP trailer rejected by strict decode (control upload without trailer stores fine — proves content-driven rejection), SVG refused, oversized refused at the RUNTIME limit, >duration video refused via ffprobe probe, stored names are server-generated UUIDs under `ads/`, streams always `image/*`/`video/*` + `nosniff`. |
+| Content hiding (moderation) | ✅ | `ModerationBypassTest`: hidden post indistinguishable from nonexistent (404 shape) for friends/strangers while the author keeps a marked channel; comment/like/share entry points refused with zero rows written; no leak via feed/search; approved→edited post re-enters review; group membership refusal precedes moderation logic. |
+| Audit completeness | ✅ | `AdminAuditCoverageTest`: mutating-route set is locked to a reviewed matrix; every one writes an audit row. |
+
+### Findings from this pass (actioned)
+
+- **F-A9-1 (fixed, deployed):** a corrupted/hand-edited
+  `advertisements.media_path` (e.g. `../../../…`) made both media-stream
+  routes throw `League\Flysystem\PathTraversalDetected` → 500. Both
+  controllers now `abort(404)` on any path outside the `ads/` prefix before
+  touching the filesystem. Regression-tested.
+- **F-A9-2 (fixed):** admin pages answered with `X-Frame-Options:
+  SAMEORIGIN` (site default) and no `X-Robots-Tag`, contradicting ADM-13.
+  `SecureHeaders` now emits `DENY` + `noindex, nofollow` whenever the
+  request host is the admin domain. `deploy/setup-root-admin-vhost.sh` was
+  also tightened (nginx-level DENY/noindex so static responses match) —
+  **owner action: rerun `sudo bash deploy/setup-root-admin-vhost.sh`**.
+- **F-A9-3 (fixed):** `/up` (framework health, previously registered
+  middleware-free) and `public/robots.txt` answered on the admin host.
+  `/up` is now an ordinary web-group liveness route so the host boundary
+  404s it; the vhost script gained `location = /robots.txt { return 404; }`
+  (same rerun as F-A9-2 covers it).
+- **Harness note (not a vulnerability):** two full-suite "regressions" in
+  this project were traced to two phpunit/server processes sharing
+  `zocial_test` (and one Authenticate::shouldUse carry-over inside a single
+  test process). Rules recorded: one test process at a time; reset the
+  default guard before cross-host assertions in a single test.
+
+### Live re-verification checklist (run after the vhost rerun)
+
+```sh
+deploy/admin-security-probes.sh          # production: expect 28/28 (no DEV flag)
+```

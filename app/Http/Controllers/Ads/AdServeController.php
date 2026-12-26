@@ -52,7 +52,12 @@ class AdServeController extends Controller
 
         $path = $advertisement->media_path;
 
-        abort_if($path === null || ! Storage::disk('media')->exists($path), 404);
+        // Defence in depth: a corrupted/hand-edited row must 404, never
+        // surface a filesystem error (flysystem throws PathTraversalDetected
+        // from exists() before abort_if can see it).
+        abort_if($path === null || ! str_starts_with($path, 'ads/'), 404);
+
+        abort_if(! Storage::disk('media')->exists($path), 404);
 
         return Storage::disk('media')->response($path, null, [
             'Content-Type' => $advertisement->mime_type ?: 'application/octet-stream',

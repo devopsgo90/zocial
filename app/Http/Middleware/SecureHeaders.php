@@ -52,6 +52,14 @@ class SecureHeaders
             $headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
         }
 
+        // ADM-13 (TASK-258): the owner portal is never framed and never
+        // indexed — on its own host these tighten past the social-site
+        // defaults, and the probe script asserts exactly this.
+        if ($request->getHost() === strtolower((string) config('admin.domain'))) {
+            $headers['X-Frame-Options'] = 'DENY';
+            $headers['X-Robots-Tag'] = 'noindex, nofollow';
+        }
+
         foreach ($headers as $name => $value) {
             if (! $response->headers->has($name)) {
                 $response->headers->set($name, $value);

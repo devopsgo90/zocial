@@ -28,7 +28,7 @@ application's FormRequests. Last regenerated: 2026-12-24.
 
 | Method | Path | Auth / Throttle | Notes |
 |---|---|---|---|
-| GET | `/up` | public | Framework health probe (no bootstrap). 200 empty body. |
+| GET | `/up` | public | Liveness probe (now a web-group route so the host boundary blocks it on the admin host, TASK-258). 200 `OK`. |
 | GET | `/health` | public | Monitoring probe (public). 200 {"status":"ok","checks":{"database":true,"redis":true,"storage":true,"queue":true},"time":"…"}; 503 when any check fails. Booleans only — never leaks credentials/paths. |
 | GET | `/sanctum/csrf-cookie` | public | 204; sets XSRF-TOKEN cookie for SPA/Sanctum clients. |
 | — | GET / | — | (not found — regenerate) |
