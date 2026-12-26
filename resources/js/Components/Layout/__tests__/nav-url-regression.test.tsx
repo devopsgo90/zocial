@@ -25,13 +25,18 @@ vi.mock('@inertiajs/react', () => ({
 }));
 
 import LeftSidebar from '@/Components/Layout/LeftSidebar';
+import ThemeProvider from '@/Components/UI/ThemeProvider';
 import MobileTabBar from '@/Components/Layout/MobileTabBar';
 
 const user = { id: 1, username: 'jane', name: 'Jane' } as never;
 
 describe('nav highlighting with a relative Inertia url', () => {
     it('LeftSidebar mounts without throwing and highlights the active item', () => {
-        render(<LeftSidebar user={user} />);
+        render(
+            <ThemeProvider>
+                <LeftSidebar user={user} />
+            </ThemeProvider>,
+        );
         const feed = screen.getByRole('link', { name: /^Feed/ });
         expect(feed).toBeInTheDocument();
         expect(feed.getAttribute('aria-current') ?? feed.className).toBeTruthy();

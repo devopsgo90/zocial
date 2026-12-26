@@ -5,7 +5,6 @@ import Avatar from '@/Components/UI/Avatar';
 import Badge from '@/Components/UI/Badge';
 import Button from '@/Components/UI/Button';
 import Card from '@/Components/UI/Card';
-import ThemeToggle from '@/Components/UI/ThemeToggle';
 import Modal from '@/Components/UI/Modal';
 import PersonActions from '@/Components/Social/PersonActions';
 import { EmptyState } from '@/Components/UI/Icon';
@@ -76,7 +75,6 @@ export default function ProfileShow({ profileUser: u, posts }: Props) {
                             <Avatar src={u.avatar_url} name={u.name} size="xl" />
                         </span>
                         <div className="flex flex-wrap items-center justify-end gap-2 pb-1">
-                            <ThemeToggle />
                             {u.is_self ? (
                                 <Button variant="outline" size="sm" onClick={() => router.visit('/settings/profile')}>
                                     <Pencil size={14} /> Edit profile

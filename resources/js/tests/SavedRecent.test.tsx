@@ -1,3 +1,4 @@
+import userEvent from '@testing-library/user-event';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -53,6 +54,7 @@ vi.mock('@/Components/UI/Button', () => ({ default: ({ children }: { children: R
 
 import PostCard from '@/Components/Feed/PostCard';
 import LeftSidebar from '@/Components/Layout/LeftSidebar';
+import ThemeProvider from '@/Components/UI/ThemeProvider';
 import RecentIndex from '@/Pages/Recent/Index';
 import SavedIndex from '@/Pages/Saved/Index';
 import type { Post } from '@/Types';
@@ -181,9 +183,11 @@ describe('Sidebar shortcuts (TASK-274)', () => {
         });
 
         render(
-            <LeftSidebar
-                user={{ id: 1, name: 'Me', username: 'me', email: 'm@e.com', avatar_url: null } as never}
-            />,
+            <ThemeProvider>
+                <LeftSidebar
+                    user={{ id: 1, name: 'Me', username: 'me', email: 'm@e.com', avatar_url: null } as never}
+                />
+            </ThemeProvider>,
         );
 
         expect(screen.getByRole('link', { name: /saved/i })).toHaveAttribute('href', '/saved');
@@ -191,5 +195,31 @@ describe('Sidebar shortcuts (TASK-274)', () => {
         // S2: Events is a real page again.
         expect(screen.getByRole('link', { name: /events/i })).toHaveAttribute('href', '/events');
         expect(screen.getByRole('link', { name: /saved/i })).toHaveAttribute('aria-current', 'page');
+    });
+
+    it('carries the dark mode switch (moved from the profile header)', async () => {
+        mockUsePage.mockReturnValue({
+            props: { auth: { user: { id: 1, name: 'Me', username: 'me', email: 'm@e.com', avatar_url: null } } },
+            url: '/',
+        });
+        const user = userEvent.setup();
+
+        render(
+            <ThemeProvider>
+                <LeftSidebar
+                    user={{ id: 1, name: 'Me', username: 'me', email: 'm@e.com', avatar_url: null } as never}
+                />
+            </ThemeProvider>,
+        );
+
+        const toggle = screen.getByRole('button', { name: /switch to (dark|light) mode/i });
+        expect(toggle).toBeInTheDocument();
+        const wasDark = document.documentElement.classList.contains('dark');
+
+        await user.click(toggle);
+        expect(document.documentElement.classList.contains('dark')).toBe(!wasDark);
+
+        await user.click(screen.getByRole('button', { name: /switch to (dark|light) mode/i }));
+        expect(document.documentElement.classList.contains('dark')).toBe(wasDark);
     });
 });

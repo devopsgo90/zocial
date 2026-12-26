@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Bell, Bookmark, CalendarDays, Clock, Compass, Flag, Lock, Search as SearchIcon, Users, UsersRound } from 'lucide-react';
+import { Bell, Bookmark, CalendarDays, Clock, Compass, Flag, Lock, Moon, Search as SearchIcon, Sun, Users, UsersRound } from 'lucide-react';
 import Avatar from '@/Components/UI/Avatar';
+import { useTheme } from '@/Components/UI/ThemeProvider';
 import type { AuthUser, SharedProps } from '@/Types';
 
 const linkBase =
@@ -13,6 +14,7 @@ function isActive(path: string, current: string) {
 export default function LeftSidebar({ user }: { user: AuthUser }) {
     const { url } = usePage<SharedProps & Record<string, unknown>>();
     const current = new URL(url, window.location.origin).pathname;
+    const { theme, toggleTheme } = useTheme();
 
     const items = [
         { href: '/', label: 'Feed', icon: Flag },
@@ -79,6 +81,23 @@ export default function LeftSidebar({ user }: { user: AuthUser }) {
                         </Link>
                     );
                 })}
+
+                {/* Theme switch moved here from the profile header card
+                    (owner request 2026-12-26): it belongs to the frame that
+                    persists everywhere, not to one page. */}
+                <div className="mt-1 border-t border-line pt-2">
+                    <button
+                        type="button"
+                        onClick={toggleTheme}
+                        className={`${linkBase} text-ink-soft hover:bg-surface hover:text-primary-dark`}
+                        aria-pressed={theme === 'dark'}
+                        aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                        title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+                    >
+                        {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
+                        {theme === 'dark' ? 'Light mode' : 'Dark mode'}
+                    </button>
+                </div>
             </div>
         </nav>
     );
