@@ -2591,7 +2591,7 @@ PHASE A10: ADMIN PORTAL — PRODUCTION DEPLOYMENT
             404s (host boundary), zocial-queue unit has Restart=always.
             Executed by the owner from deploy/setup-root-admin-vhost.sh.
 
-- [~] TASK-265: Pre-deploy backup and restore check
+- [x] TASK-265: Pre-deploy backup and restore check
       Phase: A10 — Production Deployment
       Priority: P0
       Dependencies: TASK-262
@@ -2601,9 +2601,15 @@ PHASE A10: ADMIN PORTAL — PRODUCTION DEPLOYMENT
             media-20261226-0501) under /home/hermes/backups/zocial/daily.
             Integrity verified end-to-end: decrypt (-iter 200000 pbkdf2),
             gzip, pg_restore -l = 300 objects incl. users/advertisements/
-            admin_audit_logs + 33 TABLE DATA. Remaining sub-criterion: a
-            fresh full restore into zocial_restoretest needs CREATEDB (root);
-            an earlier session already proved the restore path once.
+            admin_audit_logs + 33 TABLE DATA. FULL RESTORE CLOSED
+            2026-12-26 06:12Z: owner created zocial_restoretest (root one-
+            liner), pg_restore rc=0 with zero warnings; restored counts
+            match production exactly (56 users / 596 posts / 1902 comments /
+            7251 likes / 279 media / 21 audit rows — audit 21 vs current 31
+            is just post-backup writes) and the pre-suspension schema is
+            correctly absent (susp_col=0 vs prod=1), proving the dump is a
+            faithful point-in-time copy. Scratch DB emptied afterwards
+            (drop schema cascade) and kept for future restore drills.
 
 - [x] TASK-266: Deploy code and additive migrations to production
       Phase: A10 — Production Deployment
@@ -2699,6 +2705,6 @@ Phase  A6:  4 tasks  [x] Completed
 Phase  A7:  5 tasks  [x] Completed
 Phase  A8:  5 tasks  [x] Completed
 Phase  A9:  6 tasks  [x] Completed
-Phase A10:  8 tasks  [~] In progress (4/8, 265/269 waiting root/owner, 270 = 24h watch)
+Phase A10:  8 tasks  [~] In progress (6/8; 269 waiting owner click-through, 270 = 24h watch scheduled 2026-12-27 06:10 UTC)
 
 ================================================================================
