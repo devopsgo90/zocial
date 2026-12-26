@@ -2757,28 +2757,6 @@ a small user-site phase; Events stays hidden until a real spec exists.
             guest /saved + /recent -> 302 to site login, 0 ERROR log lines.
 
 
-- [x] TASK-283: "who liked" popover (heart/love click)
-      Phase: PATCH — user site (2026-12-26)
-      Priority: P1
-      Dependencies: TASK-271 (like toggle), S1 feed cards
-      Criteria: click Like heart in PostCard (feed/profile/feed pages) or
-                comment heart -> dropdown listing all likers (avatar, name,
-                @username, "(kamu)" for viewer) + footer Hapus like saya /
-                Suka keeps the toggle; POST endpoints unchanged; GET
-                /posts/{post}/likes and /comments/{comment}/likes gated by
-                the parent visibility policy (403 otherwise); tested
-      NOTE: 2026-12-26 new LikersPanel.tsx (fetch + list + footer) rendered
-            inside the existing Dropdown (outside-click/Esc/role=menu) in
-            PostCard + CommentItem; new controllers PostLikeController::index
-            and CommentLikeListController::index (ordered by like time,
-            PersonResource with avatar_url/friend_status/is_self); Like model
-            gained HasFactory + LikeFactory; tests: LikerListTest (5 tests,
-            17 assertions incl. 403 on private post, guest 302, 404) and
-            LikersPanel.test.tsx (4 tests). tsc rc0, phpunit full green,
-            vitest 110/110. NOTE: first wiring attempt broke the build
-            (block replacement swallowed JSX + class-name mismatch in
-            CommentLikeListController caused a process crash on the comment
-            endpoint) — caught by tsc/vitest/phpunit, fixed before deploy.
 
 ---
 

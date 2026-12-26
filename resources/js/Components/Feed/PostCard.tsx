@@ -9,7 +9,7 @@ import Select from '@/Components/UI/Select';
 import MediaGallery from '@/Components/Feed/MediaGallery';
 import ModerationBadge from '@/Components/Feed/ModerationBadge';
 import timeAgo from '@/Utils/timeAgo';
-import type { Post, PostVisibility, SharedProps } from '@/Types';
+import type { Post, PostVisibility } from '@/Types';
 import {
     Bookmark,
     Globe2,
@@ -23,9 +23,7 @@ import {
     Trash2,
     Users,
 } from 'lucide-react';
-import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import LikersPanel from '@/Components/Feed/LikersPopover';
 
 const visibilityIcon: Record<PostVisibility, typeof Globe2> = {
     public: Globe2,
@@ -40,7 +38,6 @@ export default function PostCard({ post, embedded = false }: { post: Post; embed
     const [editing, setEditing] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [sharing, setSharing] = useState(false);
-    const page = usePage() as unknown as SharedProps;
 
     const edit = useForm({ content: post.content ?? '', visibility: post.visibility as string });
     const share = useForm({ comment: '', visibility: 'friends' as string });
@@ -190,31 +187,18 @@ export default function PostCard({ post, embedded = false }: { post: Post; embed
 
             {!embedded && (
                 <div className="mt-2 flex items-center border-t border-line pt-1.5">
-                    <Dropdown
-                        trigger={
-                            <button
-                                type="button"
-                                aria-haspopup="dialog"
-                                aria-label={liked ? 'Lihat siapa yang menyukai' : 'Siapa yang menyukai'}
-                                aria-pressed={liked}
+                    <button
+                        type="button"
+                        onClick={toggleLike}
+                        aria-pressed={liked}
                         className={
                             'flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold transition active:scale-[.97] ' +
                             (liked ? 'text-primary' : 'text-ink-soft hover:bg-accent-soft hover:text-primary-dark')
                         }
                     >
-                                <ThumbsUp size={17} fill={liked ? 'currentColor' : 'none'} className={liked ? 'animate-pop' : ''} />
-                                Like
-                            </button>
-                        }
-                        widthClass="w-72"
-                    >
-                        <LikersPanel
-                            url={'/posts/' + post.id + '/likes'}
-                            liked={liked}
-                            myId={page.auth?.user?.id ?? null}
-                            onToggleLike={toggleLike}
-                        />
-                    </Dropdown>
+                        <ThumbsUp size={17} fill={liked ? 'currentColor' : 'none'} className={liked ? 'animate-pop' : ''} />
+                        Like
+                    </button>
                     <Link
                         href={'/posts/' + post.id}
                         className="flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-semibold text-ink-soft transition hover:bg-accent-soft hover:text-primary-dark"
