@@ -2124,6 +2124,11 @@ PHASE A4: ADMIN PORTAL — CONTENT MODERATION ENGINE AND MODERATION CENTER
       Criteria: Pending/approved/rejected/removed notifications through the
                 existing Notifier; author sees a status badge on own
                 post/comment; other users see nothing
+      NOTE: Revised 2026-12-26 by owner policy — automatic approval of
+            non-sensitive content (submit, resubmit, media job) is fully
+            silent; apply() only notifies when the decision is not
+            APPROVED. Owner decisions via review() and flag/error outcomes
+            still notify. tests/Feature/ModerationSilentPublishTest.php (4).
 
 - [x] TASK-231: Moderation Center pages
       Phase: A4 — Moderation Engine & Center

@@ -1302,7 +1302,7 @@ and 10 were never installed; real-time behaviour is HTTP polling
 | MOD-07 | Safe content is published automatically; text-only content is decided within the request. | P0 |
 | MOD-08 | Fail closed: provider error, timeout, or unprocessed item is flagged for review, never published. | P0 |
 | MOD-09 | Only the owner can approve or reject flagged content; rejected content stays unpublished. | P0 |
-| MOD-10 | The creator is notified of pending, approved, rejected, and removed states and sees the status on their own item. | P1 |
+| MOD-10 | The creator is notified of pending, approved, rejected, and removed states and sees the status on their own item. Owner revision (2026-12-26): non-sensitive content that auto-approves is published silently — no notification to the creator or the admin; notifications remain for flagged/rejected/removed outcomes and human owner decisions. | P1 |
 | MOD-11 | Editing published content re-submits it to moderation. | P0 |
 | MOD-12 | Moderation Center: Pending Review, Flagged, Approved, Rejected, History; each item shows ID, creator, type, submitted at, categories, risk score, text and media preview, status. | P0 |
 | MOD-13 | Owner actions: Approve, Reject, Remove Published Content, Review User Profile, View History; confirmation on destructive actions. | P0 |

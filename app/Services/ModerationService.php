@@ -50,10 +50,12 @@ class ModerationService
             return;
         }
 
-        // Immediate text-only decision; an immediate approval does not notify
-        // (the author is looking at the post it just appeared on). Clean
-        // media posts publish too — only SENSITIVE categories need review.
-        $this->decide($item, notifyApproval: false);
+        // Immediate text-only decision. Owner policy (2026-12-26): content
+        // that is NOT sensitive is simply published — no notification is
+        // sent to the author, and none to the admin either (a clean decision
+        // only lives in the moderation history). Notifications exist only
+        // for flagged/rejected/removed outcomes and owner decisions.
+        $this->decide($item);
     }
 
     public function resubmit(Post|Comment $item): void
@@ -71,7 +73,7 @@ class ModerationService
             return;
         }
 
-        $this->decide($item, notifyApproval: true);
+        $this->decide($item);
     }
 
     public function processMedia(string $type, int $id): void
@@ -89,7 +91,7 @@ class ModerationService
                 return; // already decided (owner or another worker)
             }
 
-            $this->decide($item, notifyApproval: true);
+            $this->decide($item);
         } catch (Throwable $e) {
             $this->flagError($item, $e->getMessage());
         }
@@ -197,7 +199,6 @@ class ModerationService
                     decision: $decision,
                     result: new ModerationResult([], 'sweep'),
                     previousStatus: ContentModeration::STATUS_PENDING,
-                    notify: false,
                 );
 
                 return true;
@@ -211,7 +212,7 @@ class ModerationService
         return $flagged;
     }
 
-    private function decide(Post|Comment $item, bool $notifyApproval): void
+    private function decide(Post|Comment $item): void
     {
         try {
             $input = $this->inputFor($item);
@@ -231,7 +232,6 @@ class ModerationService
             decision: $decision,
             result: $result,
             previousStatus: $item->moderation?->status,
-            notify: $notifyApproval && $decision->status === ContentModeration::STATUS_APPROVED,
         );
     }
 
@@ -241,7 +241,6 @@ class ModerationService
         ModerationDecision $decision,
         ModerationResult $result,
         ?string $previousStatus,
-        bool $notify,
     ): void {
         $event = match (true) {
             $decision->status === ContentModeration::STATUS_APPROVED => ModerationEvent::EVENT_AUTO_SAFE,
@@ -286,7 +285,12 @@ class ModerationService
             }
         });
 
-        if ($notify || $decision->status !== ContentModeration::STATUS_APPROVED) {
+        // Owner policy (2026-12-26): an automatic APPROVED decision — content
+        // that is not sensitive — is silent: no notification to the author,
+        // none to the admin. Only problem outcomes (flagged, rejected,
+        // removed, error) reach the author; the human review outcomes are
+        // notified separately in review().
+        if ($decision->status !== ContentModeration::STATUS_APPROVED) {
             $this->notifyAuthor($item, $decision);
         }
     }
@@ -309,7 +313,6 @@ class ModerationService
             ),
             result: new ModerationResult([], 'error', true, $message),
             previousStatus: $mod->status,
-            notify: true,
         );
     }
 
