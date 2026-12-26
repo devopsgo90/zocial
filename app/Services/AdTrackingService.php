@@ -30,10 +30,14 @@ class AdTrackingService
      */
     public function recordImpression(Advertisement $ad, int|string $viewerKey): bool
     {
+        // Owner-tunable via the settings page (TASK-254); the constant is the
+        // code default from config/admin.php.
+        $window = (int) AdminRuntimeSettings::ad('impression_dedupe_seconds', self::IMPRESSION_DEDUPE_SECONDS);
+
         $seen = Cache::add(
             $this->dedupeKey($ad->id, $viewerKey),
             1,
-            self::IMPRESSION_DEDUPE_SECONDS,
+            $window,
         );
 
         if (! $seen) {

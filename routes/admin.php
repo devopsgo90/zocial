@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Admin\AdvertisementController;
 use App\Http\Controllers\Admin\MetricsController;
+use App\Http\Controllers\Admin\AnalyticsController;
 use App\Http\Controllers\Admin\ModerationController;
 use App\Http\Controllers\Admin\ModerationMediaController;
 use App\Http\Controllers\Admin\ModerationSettingsController;
 use App\Http\Controllers\Admin\OwnerPasswordController;
 use App\Http\Controllers\Admin\OwnerSessionController;
+use App\Http\Controllers\Admin\SettingsController;
+use App\Http\Controllers\Admin\SystemActivityController;
 use App\Http\Controllers\Admin\TwoFactorController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Middleware\EnsureOwner;
@@ -60,12 +63,12 @@ Route::middleware(['auth:owner', EnsureOwner::class])->group(function (): void {
     // poll is passed through so the client uses the same cadence as config.
     Route::get('/dashboard', fn () => Inertia::render('Admin/Overview', [
         'title' => 'Dashboard',
-        'poll' => config('admin.poll'),
+        'poll' => \App\Services\AdminRuntimeSettings::poll(),
     ]))->name('dashboard');
 
     Route::get('/monitoring', fn () => Inertia::render('Admin/Monitoring', [
         'title' => 'Monitoring',
-        'poll' => config('admin.poll'),
+        'poll' => \App\Services\AdminRuntimeSettings::poll(),
     ]))->name('monitoring');
 
     // TASK-204: recovery codes — display once (fresh session flag), dismiss,
@@ -140,6 +143,18 @@ Route::middleware(['auth:owner', EnsureOwner::class])->group(function (): void {
     Route::get('/users/{user}', UserController::class.'@show')->whereNumber('user')->name('users.show');
     Route::post('/users/{user}/suspend', UserController::class.'@suspend')->whereNumber('user')->name('users.suspend');
     Route::post('/users/{user}/reactivate', UserController::class.'@reactivate')->whereNumber('user')->name('users.reactivate');
+
+    // TASK-254: settings hub (intervals, online timeout, ad limits, IP
+    // allowlist) — every save audited; password/2FA live on their own
+    // reauth-protected routes and are linked from the page.
+    Route::get('/settings', [SettingsController::class, 'index'])->name('settings.index');
+    Route::post('/settings', [SettingsController::class, 'update'])->name('settings.update');
+
+    // TASK-252/253: analytics + system activity.
+    Route::get('/analytics', [AnalyticsController::class, 'index'])->name('analytics');
+    Route::get('/api/analytics', [AnalyticsController::class, 'data'])->name('api.analytics');
+    Route::get('/system-activity', [SystemActivityController::class, 'index'])->name('system.index');
+    Route::get('/api/system-health', [SystemActivityController::class, 'health'])->name('api.health');
 
     Route::get('/__me', fn (Request $request) => [
         'id' => $request->user()?->getAuthIdentifier(),

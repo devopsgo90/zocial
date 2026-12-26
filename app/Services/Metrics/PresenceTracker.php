@@ -3,6 +3,7 @@
 namespace App\Services\Metrics;
 
 use Illuminate\Support\Facades\Redis;
+use App\Services\AdminRuntimeSettings;
 use Throwable;
 
 /**
@@ -25,7 +26,7 @@ final class PresenceTracker
 
     public function online(): int
     {
-        $timeout = max(1, (int) config('admin.online_timeout', 120));
+        $timeout = AdminRuntimeSettings::onlineTimeout();
         $now = now()->timestamp;
 
         return (int) Redis::zcount($this->key(), $now - $timeout, $now);

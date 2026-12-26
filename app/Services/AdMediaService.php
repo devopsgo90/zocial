@@ -53,11 +53,11 @@ class AdMediaService
         $size = $file->getSize();
         $mime = (new \finfo(FILEINFO_MIME_TYPE))->file($real) ?: '';
 
-        if (in_array($mime, (array) config('admin.ads.allowed_image_mimes', array_keys(self::IMAGE_EXT)), true)) {
+        if (in_array($mime, (array) AdminRuntimeSettings::ad('allowed_image_mimes', array_keys(self::IMAGE_EXT)), true)) {
             return $this->storeImage($real, $mime, $size);
         }
 
-        if (in_array($mime, (array) config('admin.ads.allowed_video_mimes', array_keys(self::VIDEO_EXT)), true)) {
+        if (in_array($mime, (array) AdminRuntimeSettings::ad('allowed_video_mimes', array_keys(self::VIDEO_EXT)), true)) {
             return $this->storeVideo($real, $mime, $size);
         }
 
@@ -67,7 +67,7 @@ class AdMediaService
     /** @return array{path:string,mime_type:string,file_size:int,width:int,height:int,duration_seconds:null} */
     private function storeImage(string $real, string $mime, int $size): array
     {
-        $max = (int) config('admin.ads.banner_max_bytes', 5 * 1024 * 1024);
+        $max = (int) AdminRuntimeSettings::ad('banner_max_bytes', 5 * 1024 * 1024);
 
         if ($size > $max) {
             throw $this->error('Banner images may not exceed the configured size limit.');
@@ -98,7 +98,7 @@ class AdMediaService
     /** @return array{path:string,mime_type:string,file_size:int,width:null,height:null,duration_seconds:int} */
     private function storeVideo(string $real, string $mime, int $size): array
     {
-        $max = (int) config('admin.ads.video_max_bytes', 50 * 1024 * 1024);
+        $max = (int) AdminRuntimeSettings::ad('video_max_bytes', 50 * 1024 * 1024);
 
         if ($size > $max) {
             throw $this->error('Video files may not exceed the configured size limit.');
@@ -151,7 +151,7 @@ class AdMediaService
         }
 
         $codec = (string) $stream['codec_name'];
-        $allowed = (array) config('admin.ads.allowed_video_codecs', ['h264', 'hevc', 'vp9', 'vp8', 'av1']);
+        $allowed = (array) AdminRuntimeSettings::ad('allowed_video_codecs', ['h264', 'hevc', 'vp9', 'vp8', 'av1']);
 
         if (! in_array($codec, $allowed, true)) {
             throw $this->error("The video codec {$codec} is not allowed.");
@@ -163,7 +163,7 @@ class AdMediaService
             throw $this->error('The video duration could not be determined.');
         }
 
-        $maxSeconds = (int) config('admin.ads.video_max_seconds', 60);
+        $maxSeconds = (int) AdminRuntimeSettings::ad('video_max_seconds', 60);
 
         if ($duration > $maxSeconds) {
             throw $this->error('Videos may not exceed the configured duration limit.');
@@ -174,7 +174,7 @@ class AdMediaService
 
     private function ensureCapacity(int $bytes): void
     {
-        $quota = (int) config('admin.ads.total_quota_bytes', 5 * 1024 * 1024 * 1024);
+        $quota = (int) AdminRuntimeSettings::ad('total_quota_bytes', 5 * 1024 * 1024 * 1024);
         $disk = Storage::disk('media');
         $used = 0;
 

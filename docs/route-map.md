@@ -117,3 +117,64 @@ Same resource semantics under `/api/v1/...` in `routes/api.php` with
 - Redirects after writes return to origin page with flash message.
 - All ids: route-model binding on `{post}`, `{user}` uses implicit binding
   by primary key; `{username}` and `{slug}` resolve explicitly.
+
+## Owner Admin Portal (host: ADMIN_DOMAIN, e.g. admin.zocial.live)
+
+All routes below live in `routes/admin.php`, are name-prefixed `admin.` and
+mounted on the admin host only (`EnforceHostBoundary` 404s them everywhere
+else; nothing else answers on that host). Stack: `owner.session`, `web`,
+`auth:owner` + `EnsureOwner` (session idle/absolute/2FA policy), `EnsureOwnerIpAllowlist`.
+
+### Auth (guard: owner)
+| Method | URI | Name | Notes |
+|---|---|---|---|
+| GET/POST | /login | admin.login / admin.login.attempt | throttle:admin-login; deactivates-restore N/A |
+| GET/POST | /2fa/challenge | admin.2fa.challenge(.store) | TOTP/ recovery code, 5-per-10-min lock |
+| GET/POST | /2fa/enroll | admin.2fa.enroll(.store) | pending session only |
+| GET | /2fa/recovery-codes | admin.2fa.recovery-codes | shown once per issuance |
+| POST | /2fa/recovery-codes/dismiss | admin.2fa.recovery-codes.dismiss | audited |
+| POST | /2fa/recovery-codes/regenerate | admin.2fa.recovery-codes.regenerate | EnsureOwnerReauth |
+| POST | /2fa/reset | admin.2fa.reset | EnsureOwnerReauth; forces re-enroll |
+| POST | /logout | admin.logout | |
+| GET/POST | /password/reauth | admin.password.reauth(.store) | opens 10-min reauth window |
+| GET/POST | /settings/password | admin.settings.password(.update) | change password |
+| GET | /ping · /__me | admin.ping / admin.me | probes |
+
+### Dashboard & monitoring
+| GET | /dashboard | admin.dashboard | Overview (live counters) |
+| GET | /monitoring | admin.monitoring | charts |
+| GET | /api/summary · /api/live · /api/series | admin.api.* | JSON polling |
+
+### Moderation (ADM/MOD)
+| GET | /moderation | admin.moderation.index | tabs: pending/flagged/approved/rejected/history |
+| GET | /moderation/{moderation} | admin.moderation.show | lean history payload |
+| POST | /moderation/{moderation}/approve·reject·remove | admin.moderation.approve/… | confirm + note; audited + notifies author |
+| GET | /moderation/media/{medium} | admin.moderation.media | owner-only private stream |
+| GET/POST | /moderation/settings | admin.moderation.settings(.update) | thresholds/policy; audited |
+
+### Advertisements (ADS)
+| GET | /ads | admin.ads.index | state filters |
+| GET/POST | /ads/create · /ads | admin.ads.create/store | media validation |
+| GET/POST | /ads/{advertisement}/edit · /ads/{advertisement} | admin.ads.edit/update | |
+| POST | /ads/{advertisement}/status · /delete | admin.ads.status/destroy | soft delete + media cleanup |
+| GET | /ads/{advertisement}/media | admin.ads.media | owner preview stream |
+| GET | /ads/{advertisement}/performance | admin.ads.performance | impressions/clicks/CTR/day chart |
+
+### Users (no delete — by design)
+| GET | /users | admin.users.index | search/filter/sort/pagination |
+| GET | /users/{user} | admin.users.show | int id, withTrashed |
+| POST | /users/{user}/suspend | admin.users.suspend | confirm + reason, audited, notified |
+| POST | /users/{user}/reactivate | admin.users.reactivate | confirm, audited, notified |
+
+### Analytics, system, settings
+| GET | /analytics | admin.analytics | page |
+| GET | /api/analytics | admin.api.analytics | totals = metric_snapshots sums + previous-period |
+| GET | /system-activity | admin.system.index | audit viewer (action/target/date filters) |
+| GET | /api/system-health | admin.api.health | db/redis/queue/failed/disk/presence |
+| GET/POST | /settings | admin.settings.index/update | intervals, online timeout, ad limits, IP allowlist; audited |
+
+### User-site ad surface (routes/web.php, host zocial.live, auth)
+| GET | /ads/serve | ads.serve | placement query, 422 unknown |
+| GET | /ads/{advertisement}/media | ads.media | only while running |
+| GET | /ads/{advertisement}/impression | ads.impression | beacon, 30-min dedupe, throttled |
+| GET | /ads/{advertisement}/click | ads.click | records + 302 stored destination |

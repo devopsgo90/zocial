@@ -210,6 +210,10 @@ class TwoFactorController extends Controller
     {
         $request->session()->forget('owner_2fa_new_codes');
 
+        // TASK-255: every mutating admin route audits — dismissing the
+        // one-time code display is recorded too.
+        AuditLogger::record('owner.recovery_codes.dismissed', $request->attributes->get('owner', auth('owner')->user()), 'owner', null);
+
         return redirect()->route('admin.dashboard');
     }
 

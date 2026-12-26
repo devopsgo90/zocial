@@ -2390,42 +2390,75 @@ PHASE A7: ADMIN PORTAL — USER MANAGEMENT
 PHASE A8: ADMIN PORTAL — ANALYTICS AND AUDIT LOGGING
 ================================================================================
 
-- [ ] TASK-252: Analytics page
+- [x] TASK-252: Analytics page
       Phase: A8 — Analytics & Audit Logging
       Priority: P1
       Dependencies: TASK-214, TASK-216
       Criteria: Registration trend, daily posts, engagement
                 (likes+comments+shares), daily likes with date filters and
                 period comparison; values equal aggregated metrics
+      NOTE: 2026-12-26 /analytics + /api/analytics (admin host): presets
+            24h/7d/30d/90d + custom from/to; four chart blocks and totals
+            read straight from TimeSeriesService (metric_snapshots) with a
+            previous-period window; engagement merges likes+comments+shares
+            per bucket. Verified: AdminAnalyticsSystemTest (3) +
+            AdminA8Pages.test.tsx (2) — totals asserted equal snapshot sums.
 
-- [ ] TASK-253: System Activity page
+- [x] TASK-253: System Activity page
       Phase: A8 — Analytics & Audit Logging
       Priority: P1
       Dependencies: TASK-206, TASK-207
       Criteria: Audit log viewer with filters by action/date/target; health
                 panel: database, Redis, queue depth, failed jobs, disk usage
+      NOTE: 2026-12-26 /system-activity: audit viewer (action prefix,
+            target type/id, from/to date filters, 30/page) + /api/system-
+            health JSON polled at the configured activity cadence
+            (database, redis, jobs depth, failed 24h/total, disk %,
+            online count + active timeout). AdminAuditLog gained a
+            read-only owner() relation for the viewer.
 
-- [ ] TASK-254: Settings page
+- [x] TASK-254: Settings page
       Phase: A8 — Analytics & Audit Logging
       Priority: P1
       Dependencies: TASK-207, TASK-233
       Criteria: Refresh intervals, online timeout, ad limits, IP allowlist,
                 password change, 2FA management; all changes audited
+      NOTE: 2026-12-26 /settings hub: AdminRuntimeSettings resolves
+            admin_settings over config/admin.php and every consumer now
+            reads it — PresenceTracker timeout, EnsureOwnerIpAllowlist,
+            AdMediaService limits, AdTrackingService dedupe window, feed ad
+            cadence, dashboard poll props. Password + 2FA management
+            linked (their own reauth-protected routes kept). Saves audited
+            as settings.updated; invalid IPs 422, allowlist enforcement
+            verified end-to-end (404 foreign IP, 200 listed + loopback).
 
-- [ ] TASK-255: Audit coverage test
+- [x] TASK-255: Audit coverage test
       Phase: A8 — Analytics & Audit Logging
       Priority: P0
       Dependencies: TASK-206
       Criteria: Test enumerates every mutating admin route and asserts an
                 audit row is written when it is called
+      NOTE: 2026-12-26 AdminAuditCoverageTest: (1) the set of mutating
+            admin.* routes must equal the reviewed matrix — a new
+            side-effecting route fails CI until listed; (2) each of the 21
+            routes is exercised with valid input and its audit action
+            asserted, through the real 2FA reset→enroll→challenge flow.
+            Gap found and fixed: /2fa/recovery-codes/dismiss wrote no
+            audit row (now owner.recovery_codes.dismissed).
 
-- [ ] TASK-256: Owner guide and route map
+- [x] TASK-256: Owner guide and route map
       Phase: A8 — Analytics & Audit Logging
       Priority: P1
       Dependencies: TASK-252 through TASK-254
       Criteria: docs/admin-portal.md (login, 2FA, moderation, ads, users,
                 recovery commands, known limits); docs/route-map.md and
                 .env.example updated
+      NOTE: 2026-12-26 docs/admin-portal.md (10 sections: provisioning +
+            recovery commands incl. zocial:owner:reset-2fa /
+            reset-password, login/2FA, dashboard, moderation, ads, users,
+            analytics, system activity, settings, ops notes & known limits).
+            docs/route-map.md: full admin-host route inventory + user-site
+            ad surface. .env.example: ADMIN_* + MODERATION_* documented.
 
 
 ================================================================================
@@ -2575,7 +2608,7 @@ Phase  A4: 15 tasks  [x] Completed
 Phase  A5:  7 tasks  [x] Completed
 Phase  A6:  4 tasks  [x] Completed
 Phase  A7:  5 tasks  [x] Completed
-Phase  A8:  5 tasks  [ ] Not started
+Phase  A8:  5 tasks  [x] Completed
 Phase  A9:  6 tasks  [ ] Not started
 Phase A10:  8 tasks  [ ] Not started
 

@@ -41,25 +41,25 @@ describe('Admin console shell (TASK-207)', () => {
         for (const label of ['Dashboard', 'Monitoring', 'Moderation', 'Advertisements', 'Users', 'Analytics', 'Settings']) {
             expect(screen.getAllByText(label).length).toBeGreaterThan(0);
         }
-        // One area is not built yet — labelled "Soon", not navigable.
-        // Dashboard, Monitoring, Moderation, Advertisements (TASK-238),
-        // Users (TASK-249) and Settings (TASK-208, password change) are live.
-        expect(screen.getAllByText('Soon')).toHaveLength(1);
+        // TASK-252/253: every console area is live now — nothing is "Soon".
+        expect(screen.queryByText('Soon')).not.toBeInTheDocument();
         expect(screen.getByRole('link', { name: /moderation/i })).toHaveAttribute('href', '/moderation');
         expect(screen.getByRole('link', { name: /advertisements/i })).toHaveAttribute('href', '/ads');
         expect(screen.getByRole('link', { name: /users/i })).toHaveAttribute('href', '/users');
+        expect(screen.getByRole('link', { name: /analytics/i })).toHaveAttribute('href', '/analytics');
+        expect(screen.getByRole('link', { name: /system activity/i })).toHaveAttribute('href', '/system-activity');
         expect(screen.getByRole('link', { name: /dashboard/i })).toHaveClass('bg-accent-soft');
         expect(screen.getByRole('link', { name: /monitoring/i })).toHaveAttribute('href', '/monitoring');
     });
 
-    it('links Settings to the password page and marks it active on that path', () => {
+    it('links Settings to the settings hub and marks it active under /settings', () => {
         const { unmount } = render(
             <AdminLayout>
                 <div />
             </AdminLayout>,
         );
         const settingsLink = screen.getByRole('link', { name: /settings/i });
-        expect(settingsLink).toHaveAttribute('href', '/settings/password');
+        expect(settingsLink).toHaveAttribute('href', '/settings');
         expect(settingsLink).not.toHaveClass('bg-accent-soft');
         unmount();
 

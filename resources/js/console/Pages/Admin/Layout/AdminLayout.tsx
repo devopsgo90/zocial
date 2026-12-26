@@ -8,6 +8,7 @@ import {
     Megaphone,
     Menu,
     Settings,
+    Server,
     ShieldAlert,
     Users,
     X,
@@ -32,9 +33,10 @@ const NAV_ITEMS: NavItem[] = [
     { label: 'Moderation', href: '/moderation', icon: ShieldAlert },
     { label: 'Advertisements', href: '/ads', icon: Megaphone },
     { label: 'Users', href: '/users', icon: Users },
-    { label: 'Analytics', icon: BarChart3, soon: true },
-    // TASK-208: password change lives here (live route with reauth support).
-    { label: 'Settings', href: '/settings/password', icon: Settings },
+    { label: 'Analytics', href: '/analytics', icon: BarChart3 },
+    { label: 'System Activity', href: '/system-activity', icon: Server },
+    // TASK-254: settings hub; TASK-208 password change lives under it.
+    { label: 'Settings', href: '/settings', icon: Settings },
 ];
 
 type PageProps = SharedProps & {

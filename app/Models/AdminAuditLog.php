@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Append-only record of every administrative action (ADM-11).
@@ -32,5 +33,11 @@ class AdminAuditLog extends Model
             'metadata' => 'array',
             'created_at' => 'datetime',
         ];
+    }
+
+    /** Read-only association for the System Activity viewer (TASK-253). */
+    public function owner(): BelongsTo
+    {
+        return $this->belongsTo(OwnerAccount::class);
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use Closure;
+use App\Services\AdminRuntimeSettings;
 use Illuminate\Http\Request;
 
 /**
@@ -18,7 +19,7 @@ class EnsureOwnerIpAllowlist
 {
     public function handle(Request $request, Closure $next)
     {
-        $allowed = (array) config('admin.ip_allowlist', []);
+        $allowed = AdminRuntimeSettings::ipAllowlist();
 
         if ($allowed === []) {
             return $next($request);
