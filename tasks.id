@@ -2500,6 +2500,9 @@ PHASE A9: ADMIN PORTAL — SECURITY TESTING
             prod .env lacked ADMIN_DOMAIN (config:cache had baked
             admin.localhost, silently dead-hosting the portal); fixed by
             appending ADMIN_DOMAIN=admin.zocial.live + cache rebuild.
+            Owner reran the vhost script; final production probes
+            2026-12-26 06:15Z: 31/31 PASS (robots 404, /up 404, XFO DENY,
+            cookie Secure+Strict, CSRF 419, throttle 429 all live).
 - [x] TASK-259: Upload attack tests
       Phase: A9 — Security Testing
       Priority: P0
