@@ -13,7 +13,7 @@ interface TabDef {
 const tabs: TabDef[] = [
     { href: '/', label: 'Home', icon: Home },
     { href: '/friends', label: 'Friends', icon: Users },
-    { href: '/create', label: 'Create', icon: Plus, accent: true },
+    { href: '/posts/create', label: 'Create', icon: Plus, accent: true },
     { href: '/messages', label: 'Messages', icon: Mail, badge: 'unreadMessages' },
     { href: '/notifications', label: 'Alerts', icon: Bell, badge: 'unreadNotifications' },
 ];
@@ -32,7 +32,7 @@ export default function MobileTabBar() {
                 const n = badge ? Number(page.props[badge] ?? 0) : 0;
                 if (accent) {
                     return (
-                        <Link key={href} href="/posts/create" className="flex flex-1 justify-center py-1.5" aria-label="Create post">
+                        <Link key={href} href={href} className="flex flex-1 justify-center py-1.5" aria-label="Create post">
                             <span className="flex h-10 w-14 items-center justify-center rounded-full bg-gradient-to-br from-primary to-primary-deep text-white shadow-card">
                                 <Icon size={22} />
                             </span>

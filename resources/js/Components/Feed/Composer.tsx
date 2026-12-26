@@ -10,14 +10,20 @@ interface Props {
     userName: string;
     userAvatar: string | null;
     defaultVisibility: string;
+    autoOpen?: boolean;
 }
 
 const MAX_PHOTOS = 10;
 const MAX_PHOTO_MB = 10;
 const MAX_VIDEO_MB = 100;
 
-export default function Composer({ userName, userAvatar, defaultVisibility }: Props) {
-    const [open, setOpen] = useState(false);
+export default function Composer({
+    userName,
+    userAvatar,
+    defaultVisibility,
+    autoOpen = false,
+}: Props) {
+    const [open, setOpen] = useState(autoOpen);
     const [photos, setPhotos] = useState<File[]>([]);
     const [video, setVideo] = useState<File | null>(null);
     const [fileError, setFileError] = useState<string | null>(null);

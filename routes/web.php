@@ -144,6 +144,10 @@ Route::middleware(['auth', ...(config('app.require_email_verification') ? ['veri
 });
 
 Route::middleware('auth')->group(function () {
+    // Must stay before posts/{post}: otherwise "create" is bound as a post ID.
+    Route::get('/posts/create', [App\Http\Controllers\PostController::class, 'create'])
+        ->name('posts.create');
+
     Route::get('/posts/{post}', [App\Http\Controllers\PostController::class, 'show'])->name('posts.show');
 });
 
