@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Comment;
 use App\Models\ContentModeration;
+use App\Models\Event;
 use App\Models\ModerationEvent;
 use App\Models\Post;
 use App\Services\AuditLogger;
@@ -46,7 +47,9 @@ class ModerationController extends Controller
             ->where('status', $tab)
             ->when($type, fn ($q) => $q->where(
                 'moderatable_type',
-                $type === 'post' ? Post::class : Comment::class,
+                match ($type) {
+                    'post' => Post::class, 'event' => Event::class, default => Comment::class
+                },
             ))
             ->latest('id')
             ->paginate(20)
@@ -233,7 +236,7 @@ class ModerationController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function itemPayload(ContentModeration $mod, Post|Comment|null $item = null): array
+    private function itemPayload(ContentModeration $mod, Post|Comment|Event|null $item = null): array
     {
         $item ??= $this->resolveItem($mod->moderatable_type, $mod->moderatable_id);
         $media = [];
@@ -253,7 +256,9 @@ class ModerationController extends Controller
             'id' => $mod->id,
             'content_type' => $mod->moderatable_type,
             'content_id' => $mod->moderatable_id,
-            'kind' => $item instanceof Post ? 'post' : ($item instanceof Comment ? 'comment' : 'deleted'),
+            'kind' => match (true) {
+                $item instanceof Post => 'post', $item instanceof Comment => 'comment', $item instanceof Event => 'event', default => 'deleted'
+            },
             'status' => $mod->status,
             'categories' => $mod->categories ?? [],
             'category_labels' => array_map(
@@ -273,8 +278,19 @@ class ModerationController extends Controller
                 'avatar_url' => $item->user->avatar_path ? route('admin.user_media.show', $item->user->avatar_path) : null,
             ] : null,
             'excerpt' => $this->excerpt($item),
-            'content' => $item === null ? null : ($item instanceof Post ? (string) $item->content : (string) $item->body),
+            'content' => $item === null ? null : ($item instanceof Event ? trim($item->title.'\n\n'.$item->moderatedText()) : ($item instanceof Post ? (string) $item->content : (string) $item->body)),
             'post_id' => $item instanceof Post ? $item->id : ($item instanceof Comment ? $item->post_id : null),
+            'event_slug' => $item instanceof Event ? $item->slug : null,
+            // Absolute public-host link: the console lives on the admin
+            // domain, so relative /posts|/events URLs would 404 at the host
+            // boundary (pre-existing quirk fixed alongside S2).
+            'public_url' => $item instanceof Post
+                ? rtrim((string) config('app.url'), '/').'/posts/'.$item->id
+                : ($item instanceof Event
+                    ? rtrim((string) config('app.url'), '/').'/events/'.$item->slug
+                    : ($item instanceof Comment
+                        ? rtrim((string) config('app.url'), '/').'/posts/'.$item->post_id.'#comment-'.$item->id
+                        : null)),
             'media' => $media,
             'has_media' => $media !== [],
         ];
@@ -285,22 +301,27 @@ class ModerationController extends Controller
      * console must see pending/flagged/rejected/removed rows, while normal
      * read paths keep the scope.
      */
-    private function resolveItem(string $type, int|string $id): Post|Comment|null
+    private function resolveItem(string $type, int|string $id): Post|Comment|Event|null
     {
         return match ($type) {
             Post::class => Post::withoutGlobalScope(Post::GLOBAL_SCOPE)->find($id),
             Comment::class => Comment::withoutGlobalScope(Comment::GLOBAL_SCOPE)->find($id),
+            Event::class => Event::withoutGlobalScope(Event::GLOBAL_SCOPE)->find($id),
             default => null,
         };
     }
 
-    private function excerpt(Post|Comment|null $item): string
+    private function excerpt(Post|Comment|Event|null $item): string
     {
         if ($item === null) {
             return '';
         }
 
-        $text = $item instanceof Post ? (string) $item->content : (string) $item->body;
+        $text = match (true) {
+            $item instanceof Event => trim($item->title.' — '.$item->moderatedText()),
+            $item instanceof Post => (string) $item->content,
+            default => (string) $item->body,
+        };
 
         return Str::limit(trim($text), 220);
     }

@@ -187,7 +187,26 @@ else; nothing else answers on that host). Stack: `owner.session`, `web`,
 | GET | /saved | saved.index | bookmarks, newest-save-first (correlated subquery on post_saves.created_at); hidden posts vanish; 10/page classic pagination |
 | GET | /recent | recent.index | per-user Redis zset (zocial:recent:{id}, cap 50, TTL 30 d) hydrated through visibleTo; "Viewed …" stamps; outage = empty state, never 500 |
 
+## Events (phase S2, user host, routes/web.php — auth)
+
+| Method | URI | Name | Notes |
+|---|---|---|---|
+| GET | /events | events.index | upcoming (grouped by day) + last 20 past, visibleTo-gated |
+| GET | /events/create | events.create | form; member-of-group required for group events |
+| POST | /events | events.store | validates title/starts_at/ends_at-after/visibility/group; enters moderation pipeline (submit) |
+| GET | /events/{event} | events.show | slug-bound; policy view; owner sees pending/flagged banner |
+| GET/PATCH | /events/{event}/edit · /events/{event} | events.edit/update | creator only; update resubmits to moderation |
+| DELETE | /events/{event} | events.destroy | creator or group staff; soft delete |
+| POST | /events/{event}/rsvp | events.rsvp | going\|interested\|none (set, idempotent); JSON counts |
+
+Data: `events` (user_id column so ModeratedContent author-exception works;
+slug unique, unscoped-slug guard; moderation_status via the trait) +
+`event_attendees` (unique user+event, response). Admin: the existing
+Moderation Center handles `App\Models\Event` morphs natively (tabs,
+type filter "Events", approve/reject/remove all audited) and links out via
+absolute `public_url`.
+
 Data: pivot table `post_saves` (user_id, post_id unique, timestamps). No new
 tables for Recent by design (disposable history lives in Redis). The sidebar
-Shortcuts section links /saved + /recent with active state; Events was a
-wireframe placeholder and is removed until specced.
+Shortcuts section links /saved + /recent with active state; Events (a
+wireframe placeholder through S1) became a real feature in S2 — see below.

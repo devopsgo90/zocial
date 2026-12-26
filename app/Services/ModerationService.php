@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Jobs\ModerateContent;
 use App\Models\Comment;
 use App\Models\ContentModeration;
+use App\Models\Event;
 use App\Models\ModerationEvent;
 use App\Models\Post;
 use App\Notifications\ModerationStatus;
@@ -40,7 +41,7 @@ class ModerationService
         private readonly ContentCounter $counter,
     ) {}
 
-    public function submit(Post|Comment $item): void
+    public function submit(Post|Comment|Event $item): void
     {
         $this->prepare($item, reset: false);
 
@@ -58,7 +59,7 @@ class ModerationService
         $this->decide($item);
     }
 
-    public function resubmit(Post|Comment $item): void
+    public function resubmit(Post|Comment|Event $item): void
     {
         $this->prepare($item, reset: true);
 
@@ -101,7 +102,7 @@ class ModerationService
      * Owner decision. Only terminal statuses are accepted; pending items must
      * go through analysis (or the sweep) first.
      */
-    public function review(Post|Comment $item, string $status, ?string $note): void
+    public function review(Post|Comment|Event $item, string $status, ?string $note): void
     {
         if (! in_array($status, [
             ContentModeration::STATUS_APPROVED,
@@ -212,7 +213,7 @@ class ModerationService
         return $flagged;
     }
 
-    private function decide(Post|Comment $item): void
+    private function decide(Post|Comment|Event $item): void
     {
         try {
             $input = $this->inputFor($item);
@@ -236,7 +237,7 @@ class ModerationService
     }
 
     private function apply(
-        Post|Comment $item,
+        Post|Comment|Event $item,
         ?ContentModeration $moderation,
         ModerationDecision $decision,
         ModerationResult $result,
@@ -295,7 +296,7 @@ class ModerationService
         }
     }
 
-    private function flagError(Post|Comment $item, string $message): void
+    private function flagError(Post|Comment|Event $item, string $message): void
     {
         $mod = $item->moderation;
 
@@ -316,7 +317,7 @@ class ModerationService
         );
     }
 
-    private function prepare(Post|Comment $item, bool $reset): void
+    private function prepare(Post|Comment|Event $item, bool $reset): void
     {
         $mod = $item->moderation;
 
@@ -362,16 +363,17 @@ class ModerationService
         $item->setRelation('moderation', $mod);
     }
 
-    private function dispatch(Post|Comment $item): void
+    private function dispatch(Post|Comment|Event $item): void
     {
         ModerateContent::dispatch($item instanceof Post ? 'post' : 'comment', $item->getKey());
     }
 
-    private function find(string $type, int $id): Post|Comment|null
+    private function find(string $type, int $id): Post|Comment|Event|null
     {
         $model = match ($type) {
             'post' => Post::class,
             'comment' => Comment::class,
+            'event' => Event::class,
             default => null,
         };
 
@@ -385,7 +387,7 @@ class ModerationService
             : $model::withoutGlobalScope($model::GLOBAL_SCOPE)->find($id);
     }
 
-    private function hasMedia(Post|Comment $item): bool
+    private function hasMedia(Post|Comment|Event $item): bool
     {
         return $item instanceof Post && $item->media()->exists();
     }
@@ -407,9 +409,14 @@ class ModerationService
         return $settings->externalProvider === 'enabled';
     }
 
-    private function inputFor(Post|Comment $item): ModerationInput
+    private function inputFor(Post|Comment|Event $item): ModerationInput
     {
-        $text = $item instanceof Post ? (string) $item->content : (string) $item->body;
+        // S2: events carry their analysable copy in title/description/location.
+        $text = match (true) {
+            $item instanceof Post => (string) $item->content,
+            $item instanceof Event => $item->moderatedText(),
+            default => (string) $item->body,
+        };
         $media = [];
 
         if ($item instanceof Post) {
@@ -468,7 +475,7 @@ class ModerationService
         return array_values(array_unique($urls));
     }
 
-    private function isDuplicate(Post|Comment $item, string $text): bool
+    private function isDuplicate(Post|Comment|Event $item, string $text): bool
     {
         $normalized = mb_strtolower(trim(preg_replace('/\s+/u', ' ', $text) ?? ''));
 
@@ -476,7 +483,11 @@ class ModerationService
             return false;
         }
 
-        $column = $item instanceof Post ? 'content' : 'body';
+        $column = match (true) {
+            $item instanceof Post => 'content',
+            $item instanceof Event => 'description',
+            default => 'body',
+        };
 
         return $item::withoutGlobalScope(Post::GLOBAL_SCOPE)
             ->where('user_id', $item->user_id)
@@ -486,7 +497,7 @@ class ModerationService
             ->exists();
     }
 
-    private function notifyAuthor(Post|Comment $item, ModerationDecision $decision): void
+    private function notifyAuthor(Post|Comment|Event $item, ModerationDecision $decision): void
     {
         $user = $item->user;
 

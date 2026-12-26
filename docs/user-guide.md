@@ -82,9 +82,26 @@ to answer later, or photos you want as reference material.
 Examples: returning to a conversation you were scrolling through, or finding
 an announcement again without remembering who posted it.
 
-### Events
+### Events (`/events`)
 
-There is no Events feature yet. The sidebar no longer advertises one.
+Plan anything with a time — a meetup, a watch party, a workshop.
+
+- **Create**: sidebar → Events → *New event*. Title, start (and optional
+  end), location, description, and who can see it (public / friends only /
+  only me). You can also host it in one of your groups — group events follow
+  the group's privacy (private group = members only).
+- **RSVP**: *I'm going* / *Interested* on the event page; tap again to clear.
+  Your response is listed with the other attendees and the totals show on the
+  event card.
+- **Add to calendar**: generates an `.ics` download in your browser — works
+  with Google/Apple/Outlook calendars; nothing is sent anywhere else.
+- **Times** are stored with your browser's timezone; the list groups upcoming
+  events by day and keeps the last 20 past events.
+- **Moderation**: like posts, event text is checked automatically; safe
+  events publish instantly, sensitive ones wait for the owner's review (you
+  — and only you — see the pending banner until then).
+- Editing an event re-runs that check; deleting an event removes it and all
+  RSVPs (soft delete, recoverable by the owner).
 
 ## 6. Friends & followers
 

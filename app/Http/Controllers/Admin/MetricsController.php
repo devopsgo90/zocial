@@ -186,6 +186,10 @@ class MetricsController extends Controller
 
     private function targetType(string $type): string
     {
-        return str_ends_with($type, 'Post') ? 'post' : 'comment';
+        return match (true) {
+            str_ends_with($type, 'Post') => 'post',
+            str_ends_with($type, 'Event') => 'event',
+            default => 'comment',
+        };
     }
 }

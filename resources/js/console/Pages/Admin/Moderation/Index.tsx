@@ -24,7 +24,7 @@ type Media = {
 
 type Item = {
     id: number;
-    kind: 'post' | 'comment' | 'deleted';
+    kind: 'post' | 'comment' | 'event' | 'deleted';
     status: string;
     categories: string[];
     category_labels: string[];
@@ -72,6 +72,7 @@ const TABS = [
 const KIND_LABELS: Record<string, string> = {
     post: 'Post',
     comment: 'Comment',
+    event: 'Event',
     deleted: 'Deleted',
 };
 
@@ -116,7 +117,7 @@ export default function ModerationIndex() {
                         {pagination.total > 0
                             ? `${pagination.from}–${pagination.to} of ${pagination.total}`
                             : 'No items'}
-                        {type && <span className="ml-2">in {type === 'post' ? 'posts' : 'comments'}</span>}
+                        {type && <span className="ml-2">in {type === 'post' ? 'posts' : type === 'event' ? 'events' : 'comments'}</span>}
                     </p>
                     <Select
                         label="Content type"
@@ -125,6 +126,7 @@ export default function ModerationIndex() {
                             { value: 'all', label: 'All types' },
                             { value: 'post', label: 'Posts' },
                             { value: 'comment', label: 'Comments' },
+                            { value: 'event', label: 'Events' },
                         ]}
                         onChange={(event) => changeType(event.target.value)}
                         className="w-44"

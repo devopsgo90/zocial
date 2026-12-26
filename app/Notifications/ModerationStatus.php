@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\Comment;
+use App\Models\Event;
 use App\Models\Post;
 
 /**
@@ -13,7 +14,7 @@ use App\Models\Post;
 class ModerationStatus extends ZocialNotification
 {
     public function __construct(
-        public Post|Comment $subject,
+        public Post|Comment|Event $subject,
         public string $status,
         public string $message,
     ) {}
@@ -25,9 +26,18 @@ class ModerationStatus extends ZocialNotification
 
     public function toDatabase(object $notifiable): array
     {
-        $url = $this->subject instanceof Post
-            ? route('posts.show', $this->subject->id)
-            : route('posts.show', $this->subject->post_id).'#comment-'.$this->subject->id;
+        // S2: events link by slug; posts by id; comments anchor in the post.
+        $url = match (true) {
+            $this->subject instanceof Event => route('events.show', $this->subject->slug),
+            $this->subject instanceof Post => route('posts.show', $this->subject->id),
+            default => route('posts.show', $this->subject->post_id).'#comment-'.$this->subject->id,
+        };
+
+        $kind = match (true) {
+            $this->subject instanceof Event => 'event',
+            $this->subject instanceof Post => 'post',
+            default => 'comment',
+        };
 
         return [
             'kind' => 'moderation',
@@ -38,7 +48,7 @@ class ModerationStatus extends ZocialNotification
                 'username' => null,
                 'avatar_url' => null,
             ],
-            'subject_type' => $this->subject instanceof Post ? 'post' : 'comment',
+            'subject_type' => $kind,
             'subject_id' => $this->subject->id,
             'excerpt' => $this->message,
             'url' => $url,

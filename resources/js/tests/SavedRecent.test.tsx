@@ -174,7 +174,7 @@ describe('Recent page (TASK-273)', () => {
 });
 
 describe('Sidebar shortcuts (TASK-274)', () => {
-    it('links Saved + Recent live, Events is gone, active state follows url', () => {
+    it('links Saved + Recent live with active state (Events returned in S2)', () => {
         mockUsePage.mockReturnValue({
             props: { auth: { user: { id: 1, name: 'Me', username: 'me', email: 'm@e.com', avatar_url: null } } },
             url: '/saved',
@@ -188,7 +188,8 @@ describe('Sidebar shortcuts (TASK-274)', () => {
 
         expect(screen.getByRole('link', { name: /saved/i })).toHaveAttribute('href', '/saved');
         expect(screen.getByRole('link', { name: /recent/i })).toHaveAttribute('href', '/recent');
-        expect(screen.queryByRole('link', { name: /events/i })).not.toBeInTheDocument();
+        // S2: Events is a real page again.
+        expect(screen.getByRole('link', { name: /events/i })).toHaveAttribute('href', '/events');
         expect(screen.getByRole('link', { name: /saved/i })).toHaveAttribute('aria-current', 'page');
     });
 });

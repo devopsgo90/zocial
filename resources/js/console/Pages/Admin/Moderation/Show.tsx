@@ -12,7 +12,7 @@ type Media = { id: number; type: string; url: string; thumb_url: string | null }
 
 type ModerationItem = {
     id: number;
-    kind: 'post' | 'comment' | 'deleted';
+    kind: 'post' | 'comment' | 'event' | 'deleted';
     status: string;
     categories: string[];
     category_labels: string[];
@@ -26,6 +26,8 @@ type ModerationItem = {
     excerpt: string;
     content: string | null;
     post_id: number | null;
+    event_slug?: string | null;
+    public_url?: string | null;
     media: Media[];
     has_media: boolean;
 };
@@ -216,12 +218,12 @@ export default function ModerationShow() {
                                             review user profile
                                         </a>
                                     )}
-                                    {moderation.post_id && (
+                                    {moderation.public_url && (
                                         <a
-                                            href={`/posts/${moderation.post_id}`}
+                                            href={moderation.public_url}
                                             className="text-primary-deep hover:underline"
                                         >
-                                            open post
+                                            {moderation.kind === 'event' ? 'open event' : 'open post'}
                                         </a>
                                     )}
                                 </div>

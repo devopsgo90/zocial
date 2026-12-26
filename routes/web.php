@@ -53,6 +53,17 @@ Route::middleware(['auth', ...(config('app.require_email_verification') ? ['veri
     Route::delete('/posts/{post}', [App\Http\Controllers\PostController::class, 'destroy'])->name('posts.destroy');
     Route::post('/posts/{post}/like', [App\Http\Controllers\PostLikeController::class, 'store'])->name('posts.like');
 
+    // TASK-276..278 (S2): events. Static /events/create before the {event}
+    // (slug) wildcard, matching the ads/posts convention.
+    Route::get('/events', [App\Http\Controllers\EventController::class, 'index'])->name('events.index');
+    Route::get('/events/create', [App\Http\Controllers\EventController::class, 'create'])->name('events.create');
+    Route::post('/events', [App\Http\Controllers\EventController::class, 'store'])->name('events.store');
+    Route::get('/events/{event}', [App\Http\Controllers\EventController::class, 'show'])->name('events.show');
+    Route::get('/events/{event}/edit', [App\Http\Controllers\EventController::class, 'edit'])->name('events.edit');
+    Route::patch('/events/{event}', [App\Http\Controllers\EventController::class, 'update'])->name('events.update');
+    Route::delete('/events/{event}', [App\Http\Controllers\EventController::class, 'destroy'])->name('events.destroy');
+    Route::post('/events/{event}/rsvp', [App\Http\Controllers\EventController::class, 'rsvp'])->name('events.rsvp');
+
     // TASK-271/272/273 (S1): bookmarks + history pages.
     Route::post('/posts/{post}/save', [App\Http\Controllers\PostSaveController::class, 'store'])->name('posts.save');
     Route::get('/saved', [App\Http\Controllers\SavedPostController::class, 'index'])->name('saved.index');

@@ -2757,11 +2757,121 @@ a small user-site phase; Events stays hidden until a real spec exists.
             guest /saved + /recent -> 302 to site login, 0 ERROR log lines.
 
 
+
+---
+
+## PHASE S2 — Events (user site)
+
+Owner request 2026-12-26 (after S1): the wireframe Events shortcut gets a
+real feature. Scope agreed implicitly by approval: user/group events with
+times + location, RSVP (going/interested), calendar link, full moderation
+integration (the service is morph-generic; only union types widen). Out of
+v1: invitations/notifications to friends, recurring events, venue geocoding,
+event cover uploads.
+
+- [x] TASK-276: Events data model + policy
+      Phase: S2 — Events
+      Priority: P1
+      Dependencies: None
+      Criteria: events table (creator, nullable group, slug, title,
+                description, location, starts_at, ends_at nullable,
+                visibility, moderation_status via ModeratedContent, soft
+                deletes) + event_attendees (unique user+event, response
+                enum) migrations; Event model with visibleTo mirroring
+                Post semantics incl. group branch; EventPolicy view/create/
+                update/delete mirroring group-role rules
+      NOTE: 2026-12-26 events (user_id column so the shared ModeratedContent
+            author-exception works, unique slug created WITHOUT global scopes
+            — a scoped exists() check was blind to rejected rows and collided,
+            caught by tests) + event_attendees (unique user+event, response).
+            Event model: visibleTo/isVisibleTo post-parity incl. group branch,
+            effectiveEnd (starts+2h), isOngoing, slug route key. EventPolicy
+            view/create(group membership)/update(owner)/delete(owner or group
+            staff)/rsvp. Migration applied on zocial_test (additive).
+
+- [x] TASK-277: CRUD + Inertia pages
+      Phase: S2 — Events
+      Priority: P1
+      Dependencies: TASK-276
+      Criteria: /events (Upcoming + Past), /events/create form, /events/
+                {slug} detail; creator edit/delete; static routes before
+                wildcard; guests redirected; Add-to-calendar produced
+                client-side from event times
+      NOTE: 2026-12-26 EventController: index (upcoming grouped by day + last
+            20 past, visibleTo), create/store (validate title<=140, starts_at
+            required, ends_at after starts_at, visibility enum, group_id
+            exists+membership via policy), show by slug (policy view, owner
+            sees moderation banner), edit/update (resubmits), destroy (soft).
+            Static /events/create registered before the {event} wildcard.
+            Pages Events/{Index,Show,Create,Edit}.tsx + shared EventForm;
+            Add-to-calendar is a client-side .ics builder
+            (resources/js/Utils/calendar.ts, escaped fields, DTSTART/DTEND).
+
+- [x] TASK-278: RSVP
+      Phase: S2 — Events
+      Priority: P1
+      Dependencies: TASK-277
+      Criteria: POST /events/{event}/rsvp with going|interested|none
+                (idempotent set, JSON response), counts + attendee chips
+                on detail, own response preselected
+      NOTE: 2026-12-26 POST /events/{event}/rsvp going|interested|none —
+            SET semantics via syncWithoutDetaching/detach (idempotent, one
+            row max by unique index), JSON {response,going,interested};
+            detail page preselects own response, optimistic with rollback on
+            failure; attendee chips + 'N going · M interested' header.
+
+- [x] TASK-279: Moderation pipeline integration
+      Phase: S2 — Events
+      Priority: P0
+      Dependencies: TASK-276, TASK-277
+      Criteria: ModerationService/resubmit/decide + admin resolveItem/
+                excerpt unions widened to Post|Comment|Event; event text =
+                title+description+location analysed; safe -> auto-published
+                silently (owner policy), sensitive -> flagged + author
+                notified via existing ModerationStatus; admin Moderation
+                center lists/opens/decides event cases; hidden-event RSVP
+                refused; edit resubmits
+      NOTE: 2026-12-26 unions widened Post|Comment -> Post|Comment|Event in
+            ModerationService, ModerationController (admin) and
+            ModerationStatus notification; inputFor uses Event::moderatedText
+            (title+description+location), isDuplicate column = description;
+            find() accepts 'event'. Admin Moderation Center: type filter +
+            'event' kind labels, excerpt shows title — body, absolute
+            public_url link to /events/{slug}. Flagged event -> author
+            notified (existing ModerationStatus), owner approve/reject/
+            remove verified end-to-end in AdminEventModerationTest (hidden
+            from readers after reject, visible after approve).
+
+- [x] TASK-280: Sidebar link + tests + docs
+      Phase: S2 — Events
+      Priority: P1
+      Dependencies: TASK-277 through TASK-279
+      Criteria: Events shortcut back in LeftSidebar with active state;
+                Event feature test suite + Vitest pages/sidebar;
+                route-map + user-guide sections updated
+      NOTE: 2026-12-26 Events shortcut restored in LeftSidebar (S2);
+            EventTest 8/56 (publish+slug uniqueness+stability, validation,
+            visibility matrix incl. friend/private/group, rsvp set/clear/
+            invalid, edit-resubmit -> flagged -> 404 for readers, stranger
+            cannot edit/delete, guests redirected) + AdminEventModerationTest
+            6/29 (pending tab kind, type filter, reject/approve + audit,
+            admin show page renders event) + Events.test.tsx 7/7 (rsvp
+            optimistic/rollback, owner-only pending banner, form fields,
+            ics escaping, range formatting). Docs: route-map S2 table +
+            user-guide section 5 'Events' rewritten.
+
+- [ ] TASK-281: Regression + production release
+      Phase: S2 — Events
+      Priority: P0
+      Dependencies: TASK-276 through TASK-280
+      Criteria: full PHPUnit/Vitest/tsc/build green; additive migrations on
+                prod; guest + authenticated smoke live; tracker closed
+
 ================================================================================
 SUMMARY
 ================================================================================
 
-Total Tasks:   275  (190 platform + 80 admin portal + 5 saved/recent)
+Total Tasks:   281  (190 platform + 80 admin portal + 5 saved/recent + 6 events)
 Phase  1: 12 tasks  [x] Completed
 Phase  2: 11 tasks  [x] Completed
 Phase  3: 13 tasks  [x] Completed
@@ -2789,5 +2899,6 @@ Phase  A9:  6 tasks  [x] Completed
 
 Phase A10:  8 tasks  [~] In progress (6/8; 269 waiting owner click-through, 270 = 24h watch scheduled 2026-12-27 06:10 UTC)
 Phase  S1:  5 tasks  [x] Completed
+Phase  S2:  6 tasks  [~] In progress (5/6, 281 = release)
 
 ================================================================================
