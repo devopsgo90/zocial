@@ -1,21 +1,66 @@
 import type { MediaItem } from '@/Types';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import Modal from '@/Components/UI/Modal';
 
 /**
  * Photo/video renderer. TASK-157: responsive srcset from the WebP width
  * variants (150/600/1200 + full) with a blurred 150px placeholder underneath,
- * plus native lazy loading on every image.
+ * plus native lazy loading on every image. The lightbox supports a close
+ * button, prev/next navigation, and horizontal swipe/scroll for multi-photo
+ * posts (all uploads are reachable, not just the first six grid cells).
  */
 export default function MediaGallery({ media }: { media: MediaItem[] }) {
-    const [lightbox, setLightbox] = useState<MediaItem | null>(null);
-
-    if (media.length === 0) return null;
+    const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+    const scrollRef = useRef<HTMLDivElement>(null);
 
     const photos = media.filter((m) => m.type === 'photo');
     const videos = media.filter((m) => m.type === 'video');
+    const visiblePhotos = photos.slice(0, 6);
+    const hiddenCount = photos.length - visiblePhotos.length;
     const cols = photos.length === 1 ? 'grid-cols-1' : photos.length === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-3';
     const cellH = photos.length === 1 ? 'max-h-[480px]' : photos.length === 4 ? 'h-40' : 'h-52 sm:h-64';
+
+    const goTo = (index: number) => {
+        if (photos.length === 0) return;
+        setLightboxIndex(Math.min(photos.length - 1, Math.max(0, index)));
+    };
+
+    const go = (delta: number) => {
+        if (lightboxIndex === null) return;
+        goTo(lightboxIndex + delta);
+    };
+
+    useEffect(() => {
+        if (lightboxIndex === null) return;
+        const el = scrollRef.current;
+        if (!el) return;
+        const left = lightboxIndex * el.clientWidth;
+        if (typeof el.scrollTo === 'function') {
+            el.scrollTo({ left, behavior: 'smooth' });
+        } else {
+            el.scrollLeft = left;
+        }
+    }, [lightboxIndex]);
+
+    useEffect(() => {
+        if (lightboxIndex === null) return;
+        const onKey = (e: KeyboardEvent) => {
+            if (e.key === 'ArrowLeft') setLightboxIndex((current) => (current === null ? null : Math.max(0, current - 1)));
+            if (e.key === 'ArrowRight') setLightboxIndex((current) => (current === null ? null : Math.min(photos.length - 1, current + 1)));
+        };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+    }, [lightboxIndex, photos.length]);
+
+    if (media.length === 0) return null;
+
+    const handleScroll = () => {
+        const el = scrollRef.current;
+        if (!el || el.clientWidth === 0) return;
+        const index = Math.round(el.scrollLeft / el.clientWidth);
+        setLightboxIndex((current) => (current === index ? current : index));
+    };
 
     return (
         <>
@@ -32,34 +77,110 @@ export default function MediaGallery({ media }: { media: MediaItem[] }) {
             ))}
             {photos.length > 0 && (
                 <div className={'mt-3 grid gap-1 overflow-hidden rounded-lg ' + cols}>
-                    {photos.slice(0, 6).map((m) => (
-                        <PhotoCell key={m.id} photo={m} onClick={() => setLightbox(m)} className={cellH} wide={photos.length === 1} />
+                    {visiblePhotos.map((m, i) => (
+                        <PhotoCell
+                            key={m.id}
+                            photo={m}
+                            label={`Open photo ${i + 1}`}
+                            onClick={() => setLightboxIndex(i)}
+                            className={cellH}
+                            wide={photos.length === 1}
+                        />
                     ))}
+                    {hiddenCount > 0 && (
+                        <button
+                            type="button"
+                            onClick={() => goTo(visiblePhotos.length)}
+                            aria-label={`Show ${hiddenCount} more photo${hiddenCount === 1 ? '' : 's'}`}
+                            className={'relative overflow-hidden bg-surface ' + cellH}
+                        >
+                            <span className="text-sm font-semibold text-ink-soft">+{hiddenCount}</span>
+                        </button>
+                    )}
                 </div>
             )}
-            <Modal show={lightbox !== null} onClose={() => setLightbox(null)} maxWidth="lg">
-                {lightbox && (
-                    <img
-                        src={lightbox.url}
-                        srcSet={fullSrcSet(lightbox)}
-                        sizes="(max-width: 1024px) 100vw, 1024px"
-                        alt=""
-                        loading="lazy"
-                        decoding="async"
-                        className="max-h-[75vh] w-full rounded-lg object-contain"
-                    />
+            <Modal show={lightboxIndex !== null} onClose={() => setLightboxIndex(null)} maxWidth="lg">
+                {lightboxIndex !== null && (
+                    <div className="relative">
+                        <div
+                            ref={scrollRef}
+                            onScroll={handleScroll}
+                            data-testid="lightbox-strip"
+                            className="flex snap-x snap-mandatory items-center justify-start overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                        >
+                            {photos.map((m, i) => (
+                                <div key={m.id} className="flex w-full shrink-0 snap-start items-center justify-center p-1">
+                                    <img
+                                        src={m.url}
+                                        srcSet={fullSrcSet(m)}
+                                        sizes="(max-width: 1024px) 100vw, 1024px"
+                                        alt=""
+                                        loading="lazy"
+                                        decoding="async"
+                                        data-testid="lightbox-image"
+                                        className="max-h-[75vh] w-full object-contain"
+                                    />
+                                </div>
+                            ))}
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() => setLightboxIndex(null)}
+                            aria-label="Close image"
+                            className="absolute right-2 top-2 z-10 rounded-full bg-black/60 p-2 text-white shadow-pop transition hover:bg-black/80"
+                        >
+                            <X size={20} />
+                        </button>
+                        {photos.length > 1 && (
+                            <>
+                                <button
+                                    type="button"
+                                    onClick={() => go(-1)}
+                                    disabled={lightboxIndex === 0}
+                                    aria-label="Previous image"
+                                    className="absolute left-2 top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/60 p-2 text-white shadow-pop transition hover:bg-black/80 disabled:opacity-40"
+                                >
+                                    <ChevronLeft size={20} />
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => go(1)}
+                                    disabled={lightboxIndex === photos.length - 1}
+                                    aria-label="Next image"
+                                    className="absolute right-2 top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/60 p-2 text-white shadow-pop transition hover:bg-black/80 disabled:opacity-40"
+                                >
+                                    <ChevronRight size={20} />
+                                </button>
+                                <div className="absolute bottom-2 left-1/2 z-10 -translate-x-1/2 rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-white">
+                                    {lightboxIndex + 1} / {photos.length}
+                                </div>
+                            </>
+                        )}
+                    </div>
                 )}
             </Modal>
         </>
     );
 }
 
-function PhotoCell({ photo, onClick, className, wide }: { photo: MediaItem; onClick: () => void; className: string; wide: boolean }) {
+function PhotoCell({
+    photo,
+    label,
+    onClick,
+    className,
+    wide,
+}: {
+    photo: MediaItem;
+    label: string;
+    onClick: () => void;
+    className: string;
+    wide: boolean;
+}) {
     const [loaded, setLoaded] = useState(false);
     const blur = photo.variants?.['150'] ?? photo.thumb_url;
 
     return (
-        <button type="button" onClick={onClick} className={'relative overflow-hidden bg-surface ' + className}>
+        <button type="button" onClick={onClick} aria-label={label} className={'relative overflow-hidden bg-surface ' + className}>
             {blur && (
                 <img
                     src={blur}
