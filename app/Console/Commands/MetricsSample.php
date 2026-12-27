@@ -10,21 +10,23 @@ use Illuminate\Support\Facades\DB;
 /**
  * TASK-212: one row per minute, upserted by (resolution, bucket_at).
  *
- * Activity counts are events created inside that minute. Online is the
- * presence ZSET at sample time. Re-running the command for the same minute
- * updates the row instead of inserting a second one, so a scheduler retry
- * cannot double-count history.
+ * Activity counts are events created inside the last completed minute;
+ * online is the presence ZSET at sample time. The scheduler runs at the
+ * start of a minute, so sampling the minute in progress would miss every
+ * event after the sample instant. Re-running the command for the same
+ * minute updates the row instead of inserting a second one, so a scheduler
+ * retry cannot double-count history.
  */
 class MetricsSample extends Command
 {
     protected $signature = 'zocial:metrics:sample {--dry-run : Report the counts without writing}';
 
-    protected $description = 'Sample the current minute into metric_snapshots (1m)';
+    protected $description = 'Sample the last completed minute into metric_snapshots (1m)';
 
     public function handle(PresenceTracker $presence): int
     {
-        $bucket = now()->startOfMinute();
-        $end = $bucket->copy()->addMinute();
+        $bucket = now()->subMinute()->startOfMinute();
+        $end = now()->startOfMinute();
 
         $counts = [
             'registrations' => DB::table('users')->whereBetween('created_at', [$bucket, $end])->count(),

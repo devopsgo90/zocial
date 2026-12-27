@@ -1948,6 +1948,15 @@ PHASE A3: ADMIN PORTAL — DASHBOARD AND LIVE MONITORING
                 1 s), 90-day minute retention rolled into hourly rows,
                 zocial:metrics:backfill from real created_at values leaving
                 online_users NULL; heartbeats never stored as rows
+      NOTE (2026-12-27): sampler bug — it sampled the in-progress minute at
+                the start of each minute, so activity after the sample
+                instant was never counted (live rows were zero from 08:10).
+                Fixed to sample the last completed minute; backfill gained
+                --reseed (upsert activity, preserve sampled online). Live
+                reseeded for 90d; 1m/1h sums equal direct counts (8 regs,
+                37 posts, 15 likes, 8 comments, 0 shares). Regression:
+                test_sampler_counts_activity_late_in_the_minute_it_reports,
+                test_backfill_reseed_restores_activity_without_clearing_online.
 
 - [x] TASK-213:
       Verified: summary equals direct DB counts, cache 8 s. MetricsService: totals and period statistics

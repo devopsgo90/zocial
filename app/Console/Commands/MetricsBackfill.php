@@ -15,12 +15,14 @@ use Illuminate\Support\Facades\DB;
  * activity; heartbeats are never stored as rows. online_users stays NULL
  * for anything before presence existed. Existing rows are never
  * overwritten (insertOrIgnore), so running the command twice is a no-op
- * and a later sample is not clobbered. Minutes older than the 90-day
- * window are then handed to MetricRollup.
+ * and a later sample is not clobbered. Pass --reseed to replace activity
+ * counts in rows that already exist (e.g. after the sampler missed a
+ * minute) while keeping any sampled online values. Minutes older than the
+ * 90-day window are then handed to MetricRollup.
  */
 class MetricsBackfill extends Command
 {
-    protected $signature = 'zocial:metrics:backfill {--days=90 : How many days of history to reconstruct} {--dry-run : Report the rows without writing}';
+    protected $signature = 'zocial:metrics:backfill {--days=90 : How many days of history to reconstruct} {--dry-run : Report the rows without writing} {--reseed : Replace activity counts in existing rows instead of skipping them}';
 
     protected $description = 'Backfill metric_snapshots from created_at values (online stays NULL)';
 
@@ -102,11 +104,11 @@ class MetricsBackfill extends Command
         }
 
         foreach (array_chunk(array_values($minutes), 500) as $chunk) {
-            DB::table('metric_snapshots')->insertOrIgnore($chunk);
+            $this->writeRows($chunk);
         }
 
         foreach (array_chunk(array_values($hours), 500) as $chunk) {
-            DB::table('metric_snapshots')->insertOrIgnore($chunk);
+            $this->writeRows($chunk);
         }
 
         $rolled = $rollup->rollup();
@@ -120,6 +122,25 @@ class MetricsBackfill extends Command
         ));
 
         return self::SUCCESS;
+    }
+
+    private function writeRows(array $rows): void
+    {
+        if ($this->option('reseed')) {
+            DB::table('metric_snapshots')->upsert($rows, ['resolution', 'bucket_at'], [
+                'online_users' => DB::raw('COALESCE(metric_snapshots.online_users, EXCLUDED.online_users)'),
+                'online_peak' => DB::raw('COALESCE(metric_snapshots.online_peak, EXCLUDED.online_peak)'),
+                'registrations' => DB::raw('EXCLUDED.registrations'),
+                'posts' => DB::raw('EXCLUDED.posts'),
+                'likes' => DB::raw('EXCLUDED.likes'),
+                'comments' => DB::raw('EXCLUDED.comments'),
+                'shares' => DB::raw('EXCLUDED.shares'),
+            ]);
+
+            return;
+        }
+
+        DB::table('metric_snapshots')->insertOrIgnore($rows);
     }
 
     private function bucketAt(string $value): Carbon

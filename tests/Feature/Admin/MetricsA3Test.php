@@ -103,9 +103,9 @@ class MetricsA3Test extends TestCase
 
     public function test_sample_writes_one_row_and_upserts_on_rerun(): void
     {
-        Carbon::setTestNow(Carbon::parse('2026-12-25 10:15:30'));
+        Carbon::setTestNow(Carbon::parse('2026-12-25 10:16:01'));
 
-$user = User::factory()->create();
+        $user = User::factory()->create();
         $this->stamp($user, now()->subSeconds(30));
         $post = Post::factory()->create(['user_id' => $user->id]);
         $this->stamp($post, now()->subSeconds(20));
@@ -116,22 +116,25 @@ $user = User::factory()->create();
         ]);
         $this->stamp($comment, now()->subSeconds(10));
 
-        Like::create([
+        $like = Like::create([
             'user_id' => $user->id,
             'likeable_id' => $post->id,
             'likeable_type' => $post->getMorphClass(),
         ]);
+        $this->stamp($like, now()->subSeconds(5));
 
-        Share::create(['user_id' => $user->id, 'post_id' => $post->id]);
+        $share = Share::create(['user_id' => $user->id, 'post_id' => $post->id]);
+        $this->stamp($share, now()->subSeconds(2));
 
         app(PresenceTracker::class)->touch($user->id);
 
         $this->artisan('zocial:metrics:sample')->assertExitCode(0);
         $this->artisan('zocial:metrics:sample')->assertExitCode(0); // idempotent rerun
 
+        $bucket = now()->subMinute()->startOfMinute();
         $row = DB::table('metric_snapshots')
             ->where('resolution', '1m')
-            ->where('bucket_at', now()->startOfMinute())
+            ->where('bucket_at', $bucket)
             ->first();
 
         $this->assertNotNull($row);
@@ -141,7 +144,39 @@ $user = User::factory()->create();
         $this->assertSame(1, (int) $row->likes);
         $this->assertSame(1, (int) $row->shares);
         $this->assertSame(1, (int) $row->online_users);
-        $this->assertSame(1, DB::table('metric_snapshots')->where('resolution', '1m')->where('bucket_at', now()->startOfMinute())->count());
+        $this->assertSame(1, DB::table('metric_snapshots')->where('resolution', '1m')->where('bucket_at', $bucket)->count());
+    }
+
+    public function test_sampler_counts_activity_late_in_the_minute_it_reports(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-25 10:15:01'));
+
+        $user = User::factory()->create();
+        $this->stamp($user, Carbon::parse('2026-12-25 10:14:30'));
+
+        // The scheduler runs at the start of the minute; it must not sample
+        // the minute that is still in progress (activity later in it would
+        // otherwise never be counted).
+        $this->artisan('zocial:metrics:sample')->assertExitCode(0);
+
+        Carbon::setTestNow(Carbon::parse('2026-12-25 10:15:30'));
+        $post = Post::factory()->create(['user_id' => $user->id]);
+        $this->stamp($post, now());
+
+        Carbon::setTestNow(Carbon::parse('2026-12-25 10:16:01'));
+        $this->artisan('zocial:metrics:sample')->assertExitCode(0);
+
+        $row = DB::table('metric_snapshots')
+            ->where('resolution', '1m')
+            ->where('bucket_at', '2026-12-25 10:15:00')
+            ->first();
+
+        $this->assertNotNull($row);
+        $this->assertSame(1, (int) $row->posts);
+        $this->assertSame(1, (int) DB::table('metric_snapshots')
+            ->where('resolution', '1m')
+            ->where('bucket_at', '2026-12-25 10:14:00')
+            ->value('registrations'));
     }
 
     public function test_backfill_creates_minute_and_hour_rows_with_null_online(): void
@@ -183,6 +218,50 @@ $user = User::factory()->create();
 
         $this->assertSame($before, DB::table('metric_snapshots')->count());
         $this->assertSame(1, (int) DB::table('metric_snapshots')->where('resolution', '1m')->where('bucket_at', '2026-12-23 10:00:00')->first()->registrations);
+    }
+
+    public function test_backfill_reseed_restores_activity_without_clearing_online(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-25 12:00:00'));
+
+        $user = User::factory()->create();
+        $this->stamp($user, Carbon::parse('2026-12-23 10:00:00'));
+
+        $post = Post::factory()->create(['user_id' => $user->id]);
+        $this->stamp($post, Carbon::parse('2026-12-23 10:00:30'));
+
+        $this->artisan('zocial:metrics:backfill', ['--days' => 90])->assertExitCode(0);
+
+        // Simulate the buggy sampler having zeroed the row while keeping
+        // its online sample.
+        DB::table('metric_snapshots')
+            ->where('resolution', '1m')
+            ->where('bucket_at', '2026-12-23 10:00:00')
+            ->update([
+                'registrations' => 0,
+                'posts' => 0,
+                'likes' => 0,
+                'comments' => 0,
+                'shares' => 0,
+                'online_users' => 7,
+                'online_peak' => 7,
+            ]);
+
+        $this->artisan('zocial:metrics:backfill', ['--days' => 90, '--reseed' => true])->assertExitCode(0);
+
+        $row = DB::table('metric_snapshots')
+            ->where('resolution', '1m')
+            ->where('bucket_at', '2026-12-23 10:00:00')
+            ->first();
+
+        $this->assertSame(1, (int) $row->registrations);
+        $this->assertSame(1, (int) $row->posts);
+        $this->assertSame(7, (int) $row->online_users);
+        $this->assertSame(7, (int) $row->online_peak);
+        $this->assertSame(1, DB::table('metric_snapshots')
+            ->where('resolution', '1m')
+            ->where('bucket_at', '2026-12-23 10:00:00')
+            ->count());
     }
 
     public function test_rollup_aggregates_minutes_into_hours_and_deletes_them(): void
