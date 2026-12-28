@@ -156,7 +156,12 @@ export default function PostCard({ post, embedded = false }: { post: Post; embed
             {post.content && (
                 <p className="mt-3 whitespace-pre-wrap text-[15px] leading-relaxed text-ink">{post.content}</p>
             )}
-            {post.media.length > 0 && <MediaGallery media={post.media} />}
+            {post.media.length > 0 && (
+                <MediaGallery
+                    media={post.media}
+                    autoPlayVideo={post.author.username.toLowerCase() === 'videohype' && !post.is_own}
+                />
+            )}
 
             {post.shared_post && (
                 <div className="mt-3">

@@ -2,6 +2,7 @@ import type { MediaItem } from '@/Types';
 import { useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import Modal from '@/Components/UI/Modal';
+import AutoplayVideo from '@/Components/Feed/AutoplayVideo';
 
 /**
  * Photo/video renderer. TASK-157: responsive srcset from the WebP width
@@ -9,8 +10,11 @@ import Modal from '@/Components/UI/Modal';
  * plus native lazy loading on every image. The lightbox supports a close
  * button, prev/next navigation, and horizontal swipe/scroll for multi-photo
  * posts (all uploads are reachable, not just the first six grid cells).
+ *
+ * autoPlayVideo enables muted autoplay/pause on viewport for feeds that show
+ * @videohype uploads.
  */
-export default function MediaGallery({ media }: { media: MediaItem[] }) {
+export default function MediaGallery({ media, autoPlayVideo = false }: { media: MediaItem[]; autoPlayVideo?: boolean }) {
     const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -64,17 +68,21 @@ export default function MediaGallery({ media }: { media: MediaItem[] }) {
 
     return (
         <>
-            {videos.map((v) => (
-                <video
-                    key={v.id}
-                    src={v.url}
-                    poster={v.thumb_url ?? undefined}
-                    controls
-                    preload="metadata"
-                    playsInline
-                    className="mt-3 max-h-[480px] w-full rounded-lg bg-black"
-                />
-            ))}
+            {videos.map((v) =>
+                autoPlayVideo ? (
+                    <AutoplayVideo key={v.id} src={v.url} poster={v.thumb_url} />
+                ) : (
+                    <video
+                        key={v.id}
+                        src={v.url}
+                        poster={v.thumb_url ?? undefined}
+                        controls
+                        preload="metadata"
+                        playsInline
+                        className="mt-3 max-h-[480px] w-full rounded-lg bg-black"
+                    />
+                )
+            )}
             {photos.length > 0 && (
                 <div className={'mt-3 grid gap-1 overflow-hidden rounded-lg ' + cols}>
                     {visiblePhotos.map((m, i) => (
