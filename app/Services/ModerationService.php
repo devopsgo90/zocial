@@ -17,6 +17,7 @@ use App\Services\Moderation\ModerationPipeline;
 use App\Services\Moderation\ModerationResult;
 use App\Services\Moderation\ModerationSettings;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -43,6 +44,12 @@ class ModerationService
 
     public function submit(Post|Comment|Event $item): void
     {
+        if ($this->isBypassedVideoPost($item)) {
+            $this->approveWithoutReview($item, 'owner policy: no moderation for videohype video posts');
+
+            return;
+        }
+
         $this->prepare($item, reset: false);
 
         if ($this->hasMedia($item) && $this->mediaAnalysisActive()) {
@@ -315,6 +322,64 @@ class ModerationService
             result: new ModerationResult([], 'error', true, $message),
             previousStatus: $mod->status,
         );
+    }
+
+    /**
+     * Owner policy: video posts from configured accounts are published without
+     * automated moderation. Narrow by video type and explicit usernames only.
+     */
+    private function isBypassedVideoPost(Post|Comment|Event $item): bool
+    {
+        if (! $item instanceof Post || $item->type !== 'video') {
+            return false;
+        }
+
+        $usernames = (array) config('admin.moderation.bypass_video_usernames', []);
+
+        return $usernames !== []
+            && $item->user?->username !== null
+            && in_array($item->user->username, $usernames, true);
+    }
+
+    private function approveWithoutReview(Post $item, string $reason): void
+    {
+        DB::transaction(function () use ($item, $reason) {
+            $item->forceFill(['moderation_status' => Post::MODERATION_APPROVED])->save();
+
+            $mod = $item->moderation;
+
+            if ($mod === null) {
+                $mod = ContentModeration::create([
+                    'moderatable_type' => $item->getMorphClass(),
+                    'moderatable_id' => $item->getKey(),
+                    'status' => ContentModeration::STATUS_APPROVED,
+                    'categories' => [],
+                    'risk_score' => 0.0,
+                    'decided_by_owner' => false,
+                    'decision_note' => $reason,
+                ]);
+            } elseif ($mod->status === ContentModeration::STATUS_APPROVED) {
+                return;
+            } else {
+                $mod->update([
+                    'status' => ContentModeration::STATUS_APPROVED,
+                    'categories' => [],
+                    'risk_score' => 0.0,
+                    'decided_by_owner' => false,
+                    'decision_note' => $reason,
+                ]);
+            }
+
+            $mod->events()->create([
+                'event' => ModerationEvent::EVENT_AUTO_SAFE,
+                'payload' => ['reason' => $reason],
+            ]);
+        });
+
+        Log::info('moderation bypassed for video post', [
+            'post_id' => $item->getKey(),
+            'user_id' => $item->user_id,
+        ]);
     }
 
     private function prepare(Post|Comment|Event $item, bool $reset): void

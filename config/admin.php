@@ -75,6 +75,8 @@ return [
         ],
         'hold_all_media' => false,           // (c) of decision D4 as fallback
         'pending_stale_seconds' => 600,      // fail-closed sweep (MOD-08)
+        // Owner policy: video posts from these accounts skip automated moderation.
+        'bypass_video_usernames' => ['videohype'],
         'external_provider' => 'none',       // off unless owner enables it (D5)
         'video_frame_interval' => 3,
         'video_max_frames' => 12,

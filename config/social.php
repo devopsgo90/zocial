@@ -7,5 +7,6 @@ return [
      */
     'always_visible_usernames' => [
         'newsviral',
+        'videohype',
     ],
 ];

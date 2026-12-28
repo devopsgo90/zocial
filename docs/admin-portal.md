@@ -137,5 +137,10 @@ each with a previous-period comparison. Totals equal the sums of
 - Impression dedupe, moderation thresholds and all defaults are listed in
   `config/admin.php`; anything the owner changes lives in the
   `admin_settings` table.
+- Owner policy: video posts from accounts in
+  `admin.moderation.bypass_video_usernames` (currently `videohype`) are
+  approved without automated moderation. The bypass is scoped to video posts
+  and explicit usernames; each bypass still writes an approved moderation
+  row/event and a log entry.
 - External moderation providers and the public admin VPS DNS/TLS setup are
   documented in `docs/admin-portal-plan.md` (phases A9–A10).
