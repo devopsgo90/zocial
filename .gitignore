@@ -30,6 +30,7 @@ _ide_helper.php
 _ide_helper_models.php
 .phpstorm.meta.php
 .deploy-creds
+.owner.env
 Homestead.json
 Homestead.yaml
 Thumbs.db

@@ -1,0 +1,159 @@
+name: zocial
+
+# Shared definition for every service built from the same image.
+# The app container runs nginx + php-fpm (supervisord); the queue and the
+# scheduler run the same image as www-data and only execute an artisan command.
+x-app: &app
+  build:
+    context: .
+    dockerfile: docker/Dockerfile
+  image: zocial/app:latest
+  env_file:
+    - .env
+  restart: unless-stopped
+  networks:
+    - zocial
+
+services:
+  db:
+    image: postgres:18-alpine
+    container_name: zocial-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_DATABASE:-zocial}
+      POSTGRES_USER: ${DB_USERNAME:-zocial}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env}
+    volumes:
+      # PostgreSQL 18+ stores data under this directory (not .../data).
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 15s
+    networks:
+      - zocial
+
+  redis:
+    image: redis:7-alpine
+    container_name: zocial-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - zocial
+
+  # One-shot: migrations + owner provisioning. The app and workers wait for it.
+  setup:
+    <<: *app
+    container_name: zocial-setup
+    restart: "no"
+    entrypoint: ["/usr/local/bin/zocial-setup"]
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - zocial-storage:/var/www/html/storage
+      - ./.owner.env:/run/zocial/owner.env:ro
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  app:
+    <<: *app
+    container_name: zocial-app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      setup:
+        condition: service_completed_successfully
+    ports:
+      # Bind to loopback by default. Set ZOCAL_BIND=0.0.0.0 (and open the
+      # firewall) only when you deliberately want LAN access.
+      - "${ZOCAL_BIND:-127.0.0.1}:${ZOCAL_PORT:-8089}:80"
+    volumes:
+      - zocial-storage:/var/www/html/storage
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1/up >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 90s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  queue:
+    <<: *app
+    container_name: zocial-queue
+    user: "www-data:www-data"
+    command:
+      - php
+      - artisan
+      - queue:work
+      - redis
+      - --sleep=2
+      - --tries=3
+      - --timeout=90
+      - --max-time=3600
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      setup:
+        condition: service_completed_successfully
+    volumes:
+      - zocial-storage:/var/www/html/storage
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  scheduler:
+    <<: *app
+    container_name: zocial-scheduler
+    user: "www-data:www-data"
+    command:
+      - php
+      - artisan
+      - schedule:work
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      setup:
+        condition: service_completed_successfully
+    volumes:
+      - zocial-storage:/var/www/html/storage
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  db-data:
+  redis-data:
+  zocial-storage:
+
+networks:
+  zocial:
+    driver: bridge
